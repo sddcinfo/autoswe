@@ -1,0 +1,7 @@
+node_modules/
+dist/
+snapshots/
+.astro/
+.DS_Store
+playwright-report/
+test-results/

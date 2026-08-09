@@ -1,0 +1,13 @@
+# SOTA-model demo run: claude-opus-4-8/max writes, Codex gpt-5.6-sol/xhigh judges. Same demo-units
+# target as the sonnet smoke; the goal here is an actual RED->GREEN flip (sonnet ceilinged on
+# the byte-exact golden test). Validates the full config-run path end-to-end on the SOTA model.
+run_id: demo-units-opus-1
+target:
+  name: demo-units
+  source_repo: /path/to/autoswe/targets/demo-units/source
+models:
+  all: claude-opus-4-8/max
+  judge:    {provider: codex, model: gpt-5.6-sol, reasoning: xhigh}
+  reviewer: {provider: codex, model: gpt-5.6-sol, reasoning: xhigh}
+limits: {writer_max_turns: 40, agent_budget: 60}
+guards: {translate_watch: off}

@@ -1,0 +1,20 @@
+[Unit]
+Description=autoswe journey HTTP server - serves the published static site (publish mode)
+Documentation=https://github.com/sddcinfo/autoswe
+
+[Service]
+Type=simple
+WorkingDirectory=@AUTOSWE_REPO_ROOT@
+Environment="PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
+# --public: serve ONLY the leak-scanned static dist/ (+ snapshots); the raw
+# debug surfaces (/api/journey, /raw, /status) are 404. The frontend no longer
+# fetches /api, so nothing breaks.
+ExecStart=/usr/bin/python3 @AUTOSWE_REPO_ROOT@/scripts/journey_server.py --bind 0.0.0.0 --port 8765 --public
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=autoswe-journey-server
+
+[Install]
+WantedBy=default.target

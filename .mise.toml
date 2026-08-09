@@ -1,0 +1,9 @@
+[env]
+# Hermetic Go toolchain at runtime - bwrap sandbox reads from here for
+# building/testing ~/sddc (the target). The toolchain version is pinned
+# in ~/sddc/.mise.toml; this autoswe scaffold has no Go code of its own.
+RUNTIME_ROOT = "{{config_root}}/../.autoswe/rebuild/runtime"
+
+[tasks.tui]
+description = "Launch the operator TUI"
+run = "python3 scripts/autoswe.py"

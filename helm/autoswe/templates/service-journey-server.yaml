@@ -1,0 +1,22 @@
+{{- if .Values.journeyServer.enabled }}
+# NodePort so the existing http://<gb10-ip>:30765/ operator URL keeps working.
+# (Pre-migration the host autoswe-journey-server.service was on 8765;
+# operator URLs change once on cutover.)
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "autoswe.journeyServer.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "autoswe.journeyServer.labels" . | nindent 4 }}
+spec:
+  type: NodePort
+  selector:
+    {{- include "autoswe.journeyServer.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.journeyServer.port }}
+      targetPort: {{ .Values.journeyServer.port }}
+      nodePort: {{ .Values.journeyServer.nodePort }}
+      protocol: TCP
+{{- end }}

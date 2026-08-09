@@ -1,0 +1,12 @@
+[Unit]
+Description=autoswe codex meta-judge - fires every 30 min to grade the system
+Documentation=https://github.com/sddcinfo/autoswe
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=30min
+Unit=autoswe-meta-judge.service
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,79 @@
+# Go module allowlist for ~/sddc/. The writer cannot edit go.mod/go.sum
+# directly (enforced by .claude/hooks/dep-edit-guard.sh). New deps require
+# <NEEDS-DEPENDENCY> in the writer turn → Codex review → operator approval
+# → autoswe dep apply (nftables-restricted egress download + checksum verify).
+#
+# Initial seed below. Add via `autoswe dep approve --name <m> --version <v> --rationale <r>`.
+
+version: 1
+
+modules:
+  - name: github.com/spf13/cobra
+    version: v1.10.2
+    rationale: "Canonical Go CLI framework. Used by sddc cmd/. Apache 2.0."
+    approved_at: "2026-05-19"
+    approved_by: operator-bootstrap
+
+  - name: github.com/spf13/pflag
+    version: v1.0.10
+    rationale: "Cobra transitive - flag parsing."
+    approved_at: "2026-05-19"
+    approved_by: operator-bootstrap
+
+  - name: github.com/spf13/viper
+    version: v1.21.0
+    rationale: "Config loading. Used by cmd/sddc to read sddc.example.yaml. BSD 3-clause."
+    approved_at: "2026-05-19"
+    approved_by: operator-bootstrap
+
+  - name: gopkg.in/yaml.v3
+    version: v3.0.1
+    rationale: "YAML parsing for sddc.yaml + parity-matrix.yaml. MIT."
+    approved_at: "2026-05-19"
+    approved_by: operator-bootstrap
+
+  - name: github.com/stmcginnis/gofish
+    version: v0.20.0
+    rationale: "Pure-Go Redfish/Swordfish client. Used by internal/adapters/redfish. Apache 2.0. Actively maintained 2026."
+    approved_at: "2026-05-19"
+    approved_by: operator-bootstrap
+
+  - name: k8s.io/client-go
+    version: v0.31.3
+    rationale: "Kubernetes API client. Used by internal/adapters/{talos,helm}. Apache 2.0. Canonical."
+    approved_at: "2026-05-19"
+    approved_by: operator-bootstrap
+
+  - name: helm.sh/helm/v3
+    version: v3.16.2
+    rationale: "Helm Go client. Used by internal/adapters/helm. Apache 2.0."
+    approved_at: "2026-05-19"
+    approved_by: operator-bootstrap
+
+  - name: github.com/insomniacslk/dhcp
+    version: v0.0.0-20260603135910-a415979eb11e
+    rationale: "Pure-Go DHCPv4 server for internal/adapters/dnsmasq replacement. BSD-3. Untagged upstream, so pinned to a real resolvable pseudo-version (commit a415979)."
+    approved_at: "2026-06-27"
+    approved_by: operator-bootstrap
+
+  - name: github.com/pin/tftp/v3
+    version: v3.1.0
+    rationale: "Pure-Go TFTP server for PXE boot chain. MIT."
+    approved_at: "2026-05-19"
+    approved_by: operator-bootstrap
+
+# Forbidden - explicitly never allow.
+forbidden:
+  - reason: "GPL incompatibility (sddc is Apache 2.0)"
+    patterns:
+      - "github.com/.*/gpl.*"
+      - "ansible/*"
+
+  - reason: "Deprecated; use stdlib net/http"
+    patterns:
+      - "github.com/parnurzeal/gorequest"
+
+go_proxy: "https://proxy.golang.org,direct"
+go_sum_db: "sum.golang.org"
+go_private: ""
+go_no_sum_check: ""

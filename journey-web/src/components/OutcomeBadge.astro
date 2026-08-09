@@ -1,0 +1,17 @@
+---
+interface Props {
+  outcome: string;
+}
+const { outcome } = Astro.props;
+const map: Record<string, { label: string; class: string }> = {
+  ACCEPT: { label: "accepted", class: "text-(--color-success) bg-(--color-success)/10 border-(--color-success)/30" },
+  REVERT: { label: "reverted", class: "text-(--color-danger) bg-(--color-danger)/10 border-(--color-danger)/30" },
+  WEDGED_NO_VERDICT: { label: "wedged", class: "text-(--color-warn) bg-(--color-warn)/10 border-(--color-warn)/30" },
+  IN_PROGRESS: { label: "in progress", class: "text-(--color-accent) bg-(--color-accent)/10 border-(--color-accent)/30" },
+  UNKNOWN: { label: "unknown", class: "text-(--color-muted) bg-(--color-surface-2) border-(--color-border)" },
+};
+const m = map[outcome] ?? map.UNKNOWN;
+---
+<span class:list={["inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono border", m.class]}>
+  {m.label}
+</span>

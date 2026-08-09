@@ -1,0 +1,62 @@
+---
+import { getCollection, render } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Section from "../../components/Section.astro";
+import OutcomeBadge from "../../components/OutcomeBadge.astro";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("iters");
+  return entries.map((entry) => ({
+    params: { slug: entry.data.slug },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const d = entry.data;
+const { Content } = await render(entry);
+const base = import.meta.env.BASE_URL;
+---
+<BaseLayout title={`iter ${d.iter}`} section="journey">
+  <Section kicker={`epoch ${d.epoch} · iter ${String(d.iter).padStart(4, "0")}`} narrow reveal={false}>
+    <div class="flex flex-wrap items-center gap-3 mb-4">
+      <OutcomeBadge outcome={d.outcome ?? "UNKNOWN"} />
+      {d.module && (
+        <span class="font-mono text-sm text-(--color-muted)">module: <span class="text-(--color-accent)">{d.module}</span></span>
+      )}
+    </div>
+    <h1 class="text-3xl sm:text-4xl font-bold tracking-tight">Iteration {d.iter}</h1>
+    {d.startedAtDisplay && (
+      <p class="text-sm text-(--color-muted) mt-2 font-mono">started {d.startedAtDisplay}{d.wallDisplay ? ` · ${d.wallDisplay}` : ""}</p>
+    )}
+
+    <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+      <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-3">
+        <div class="text-(--color-muted) text-xs">local tokens</div>
+        <div class="font-mono text-(--color-text)">{d.qwenTokens.toLocaleString()}</div>
+      </div>
+      <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-3">
+        <div class="text-(--color-muted) text-xs">codex calls</div>
+        <div class="font-mono text-(--color-text)">{d.codexCalls}</div>
+      </div>
+      <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-3">
+        <div class="text-(--color-muted) text-xs">revise rounds</div>
+        <div class="font-mono text-(--color-text)">{d.revisionCount}</div>
+      </div>
+      <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-3">
+        <div class="text-(--color-muted) text-xs">self-caught loops</div>
+        <div class="font-mono text-(--color-text)">{d.wedges}</div>
+      </div>
+    </div>
+
+    <div class="mt-4">
+      <a href={`${base}journey`} class="text-sm text-(--color-accent) hover:underline">← back to the journey timeline</a>
+    </div>
+  </Section>
+
+  <Section narrow>
+    <div class="prose-md rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-6 sm:p-8 shadow-(--shadow-card)">
+      <Content />
+    </div>
+  </Section>
+</BaseLayout>

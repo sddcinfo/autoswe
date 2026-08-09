@@ -1,0 +1,16 @@
+[Unit]
+Description=Watch /data/autoswe/synth-trigger and fire autoswe-synth-bridge.service
+Documentation=https://github.com/sddcinfo/autoswe
+
+[Path]
+# When the in-pod journey-server's POST /synthesize endpoint writes this
+# file (via atomic rename), systemd starts autoswe-synth-bridge.service.
+# PathExists fires on creation; PathExistsGlob alone isn't enough since we
+# need to retrigger if the same path reappears after the service removed it.
+PathExists=/data/autoswe/synth-trigger
+Unit=autoswe-synth-bridge.service
+MakeDirectory=true
+DirectoryMode=0755
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,17 @@
+[Unit]
+Description=autoswe journey synthesizer - regenerates site-data.json + per-iter content and rebuilds the published site (leak-gated)
+Documentation=https://github.com/sddcinfo/autoswe
+
+[Service]
+Type=oneshot
+# PATH includes mise shims so --rebuild-site can invoke npm/node. --public
+# (strict, fail-closed redaction) + --no-codex-cleanup (structured data needs no
+# AI-speak strip and it keeps the local model out of the regen path).
+Environment="PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="HOME=%h"
+Environment="JOURNEY_PUBLISH=1"
+ExecStart=/bin/bash @AUTOSWE_REPO_ROOT@/scripts/synthesize-journey.sh synthesize --public --no-codex-cleanup --rebuild-site
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=autoswe-journey-synth
+Nice=10

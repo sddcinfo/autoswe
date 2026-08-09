@@ -1,0 +1,134 @@
+---
+interface Props {
+  current?: string;
+}
+const { current = "" } = Astro.props;
+
+// Base-aware links so a snapshot rebuilt under /snapshots/<id>/ stays self-contained.
+const base = import.meta.env.BASE_URL; // always ends with "/"
+const links = [
+  { href: base, label: "Start", id: "start" },
+  { href: `${base}how`, label: "How it works", id: "how" },
+  { href: `${base}journey`, label: "Journey", id: "journey" },
+  { href: `${base}parity`, label: "Parity", id: "parity" },
+  { href: `${base}health`, label: "Health", id: "health" },
+  { href: `${base}lessons`, label: "Lessons", id: "lessons" },
+  { href: `${base}receipts`, label: "Receipts", id: "receipts" },
+  { href: `${base}about`, label: "About", id: "about" },
+];
+---
+<header class="sticky top-0 z-30 backdrop-blur-md bg-(--color-bg)/85 border-b border-(--color-border)">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+    <a href={base} class="flex items-center gap-2 group shrink-0">
+      <span class="w-7 h-7 grid place-items-center rounded-md bg-(--color-brand) text-(--color-bg) font-mono font-bold text-sm group-hover:scale-105 transition">▶</span>
+      <span class="font-semibold tracking-tight">autoswe</span>
+      <span class="text-(--color-muted) text-sm hidden md:inline">- journey</span>
+    </a>
+
+    <!-- Desktop nav -->
+    <nav class="hidden md:flex items-center gap-1 text-sm">
+      {links.map((l) => (
+        <a
+          href={l.href}
+          class:list={[
+            "px-3 py-1.5 rounded-md transition",
+            current === l.id
+              ? "bg-(--color-surface-2) text-(--color-brand) font-medium"
+              : "text-(--color-muted) hover:text-(--color-text) hover:bg-(--color-surface)",
+          ]}
+        >{l.label}</a>
+      ))}
+    </nav>
+
+    <div class="flex items-center gap-1">
+      <!-- Theme toggle (always visible) -->
+      <button
+        id="theme-toggle"
+        type="button"
+        aria-label="Toggle dark mode"
+        title="Toggle theme"
+        class="p-2 rounded-md text-(--color-muted) hover:text-(--color-text) hover:bg-(--color-surface) transition"
+      >
+        <svg class="theme-icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+        <svg class="theme-icon-moon hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      </button>
+
+      <!-- Mobile menu button -->
+      <button
+        id="menu-toggle"
+        type="button"
+        aria-label="Open menu"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        class="md:hidden p-2 rounded-md text-(--color-text) hover:bg-(--color-surface) transition"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile menu drawer -->
+  <nav
+    id="mobile-menu"
+    class="md:hidden hidden border-t border-(--color-border) bg-(--color-surface)"
+    aria-hidden="true"
+  >
+    <ul class="px-3 py-2 max-w-5xl mx-auto">
+      {links.map((l) => (
+        <li>
+          <a
+            href={l.href}
+            class:list={[
+              "block px-3 py-3 rounded-md text-base transition",
+              current === l.id
+                ? "bg-(--color-surface-2) text-(--color-brand) font-medium"
+                : "text-(--color-text) hover:bg-(--color-surface-2)",
+            ]}
+          >{l.label}</a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</header>
+
+<script>
+  // Mobile menu
+  const btn = document.getElementById("menu-toggle");
+  const menu = document.getElementById("mobile-menu");
+  if (btn && menu) {
+    btn.addEventListener("click", () => {
+      const isOpen = !menu.classList.contains("hidden");
+      menu.classList.toggle("hidden");
+      btn.setAttribute("aria-expanded", String(!isOpen));
+      menu.setAttribute("aria-hidden", String(isOpen));
+    });
+  }
+
+  // Theme toggle. The no-flash script in <head> already set the initial class;
+  // here we sync the icon and handle clicks (persist to localStorage).
+  const root = document.documentElement;
+  const tbtn = document.getElementById("theme-toggle");
+  const sun = tbtn?.querySelector(".theme-icon-sun");
+  const moon = tbtn?.querySelector(".theme-icon-moon");
+  const syncIcon = () => {
+    const dark = root.classList.contains("dark");
+    sun?.classList.toggle("hidden", dark);
+    moon?.classList.toggle("hidden", !dark);
+  };
+  syncIcon();
+  tbtn?.addEventListener("click", () => {
+    const dark = !root.classList.contains("dark");
+    root.classList.toggle("dark", dark);
+    root.dataset.theme = dark ? "dark" : "light";
+    try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch (e) {}
+    syncIcon();
+  });
+  // Enable transitions only after first paint (avoid a flash-transition on load).
+  requestAnimationFrame(() => root.classList.add("theme-ready"));
+</script>

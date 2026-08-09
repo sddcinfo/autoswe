@@ -1,0 +1,7 @@
+# demo-units Go dependency allowlist. The demo is stdlib-only.
+version: 1
+modules: []
+forbidden:
+  - reason: "demo is stdlib-only; no third-party deps"
+    patterns: ["github.com/.*"]
+go_proxy: "off"

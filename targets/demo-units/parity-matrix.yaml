@@ -1,0 +1,27 @@
+# Parity matrix for the demo-units target - the smallest end-to-end exercise of the
+# harness: one pure-domain module, one evidence-gated dimension. Used to validate
+# configurability/isolation/repeatability cheaply (and as a CI regression fixture)
+# before spending on a full sddc-cli run.
+version: 1
+target_repo: demo-units
+
+dimensions:
+  - id: config-compat
+    description: "Go types round-trip the Python reference fixtures."
+    evidence: "go test ./test/integration -run TestConfigCompat_<module>"
+  - id: golden-outputs
+    description: "Deterministic conversion output byte-equal to the Python baseline."
+    evidence: "go test ./test/golden -run TestGolden_<module>"
+
+modules:
+  - id: internal/domain/quantity
+    description: "Quantity value type + unit Convert (length: m/km/cm/mm)."
+    cells:
+      config-compat: {status: "n/a", reason: "demo keeps to one evidence dimension"}
+      golden-outputs: RED
+
+# Filled in by `autoswe runs init` (config-scoped baseline-capture + enable-autonomous).
+lock:
+  signed_by: ""
+  signed_at: ""
+  baseline_sha256: ""

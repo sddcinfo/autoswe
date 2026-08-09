@@ -1,0 +1,104 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Section from "../components/Section.astro";
+---
+<BaseLayout title="About" section="about">
+  <Section kicker="Section 05" title="About this experiment" narrow reveal={false}>
+    <p class="text-lg text-(--color-muted) leading-relaxed">
+      <strong class="text-(--color-text)">autoswe</strong> is an autonomous loop that
+      rewrites a Python codebase (<code>sddcinfo</code>, a datacenter automation tool)
+      into Go (<code>sddc</code>). It runs unattended on a single local machine, with a
+      local language model doing all of the authoring - no cloud, nothing leaves the box.
+    </p>
+    <p class="text-(--color-muted) mt-3 leading-relaxed">
+      The point is not to prove the rewrite works. The point is to surface, in public,
+      what these systems actually do - successes, failures, and the rails that keep
+      the failures recoverable.
+    </p>
+  </Section>
+
+  <Section kicker="The stack" title="What's actually running" reveal>
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div class="p-5 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="text-xs font-mono text-(--color-brand) mb-1">writer</div>
+        <div class="font-semibold">Qwen3.6 35B-A3B FP8</div>
+        <p class="text-sm text-(--color-muted) mt-2">
+          Runs locally via vLLM. Quantized to FP8 to fit in on-device unified memory
+          while leaving room for inference. Never sees the public internet.
+        </p>
+      </div>
+
+      <div class="p-5 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="text-xs font-mono text-(--color-brand) mb-1">judge</div>
+        <div class="font-semibold">Codex GPT-5.5</div>
+        <p class="text-sm text-(--color-muted) mt-2">
+          External, via the Codex CLI. Deliberately different from the writer to avoid
+          same-brain blind spots. Only sees the diff and the test output - never the prompt
+          the writer was given.
+        </p>
+      </div>
+
+      <div class="p-5 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="text-xs font-mono text-(--color-brand) mb-1">orchestrator</div>
+        <div class="font-semibold">Claude Code (autosre harness)</div>
+        <p class="text-sm text-(--color-muted) mt-2">
+          Routes via a local proxy → Qwen3.6. No Anthropic API in the runtime path -
+          a hard rule, hook-enforced. The orchestrator's prompts and state machine live
+          in the scenario prompt it reads at the start of every iteration.
+        </p>
+      </div>
+
+      <div class="p-5 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="text-xs font-mono text-(--color-brand) mb-1">sandbox</div>
+        <div class="font-semibold">bwrap + per-iter worktree</div>
+        <p class="text-sm text-(--color-muted) mt-2">
+          Tests run with network off, filesystem narrowed to the worktree + Go toolchain.
+          Each iter gets a fresh worktree; failed iters are archived, not merged.
+        </p>
+      </div>
+
+      <div class="p-5 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="text-xs font-mono text-(--color-brand) mb-1">host</div>
+        <div class="font-semibold">A single on-device machine</div>
+        <p class="text-sm text-(--color-muted) mt-2">
+          Enough unified memory to host a 30B-class model and run inference at the same time.
+          Runs the whole loop, including the local LLM - no cloud GPU, no inference API.
+        </p>
+      </div>
+
+      <div class="p-5 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="text-xs font-mono text-(--color-brand) mb-1">this site</div>
+        <div class="font-semibold">Astro + Tailwind v4</div>
+        <p class="text-sm text-(--color-muted) mt-2">
+          A static build, regenerated automatically from the run's own records as it
+          progresses. Every number on it traces back to an append-only log the loop wrote.
+        </p>
+      </div>
+    </div>
+  </Section>
+
+  <Section kicker="Want to try this?" title="Could you run something like this?" narrow reveal>
+    <div class="space-y-5 text-(--color-text)/95 leading-relaxed">
+      <p>
+        Probably, yes, but be honest with yourself about the scope. You need:
+      </p>
+      <ul class="list-disc pl-6 space-y-2">
+        <li>A box with enough memory to run a 30B+ model locally (or a willingness to pay an inference API and lose the privacy).</li>
+        <li>A real test suite. Without tests, the judge has nothing to grade against.</li>
+        <li>A target small enough that one module fits in a single iter. A 6,000-line Python codebase is on the upper end.</li>
+        <li>The discipline to <strong>let it fail</strong> in public, and respond with safety rails instead of unblocking it.</li>
+      </ul>
+      <p>
+        The last point is the actual hard part. Every shortcut you take -
+        <code>--force</code>, <code>--no-verify</code>, &ldquo;just unblock this one&rdquo; - undoes the
+        thing that makes the system trustworthy. The whole game is refusing to do that.
+      </p>
+    </div>
+  </Section>
+
+  <Section narrow reveal>
+    <div class="text-center py-8 text-sm text-(--color-muted)">
+      built and operated entirely on-device
+    </div>
+  </Section>
+</BaseLayout>

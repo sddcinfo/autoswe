@@ -1,0 +1,46 @@
+# Manual module -> Python source overrides for the source index.
+#
+# Resolution order in source_index/mapping.py: override (here) > deterministic
+# rule (adapters->tools/<n>.py, app->commands/<n>.py, cli->commands/*,
+# ports/runtime->no-baseline) > fuzzy-with-confidence.
+#
+# Add an entry ONLY when the rule/fuzzy result is wrong or ambiguous (the
+# `scan` output + test_mapping.py flag ambiguous modules). Each override is
+# authoritative (confidence 1.0).
+#
+# Forms:
+# internal/domain/node: [config.py] # explicit python path(s)
+# internal/domain/node: config.py # single path shorthand
+# internal/ports: false # no Python baseline
+#
+# Seeded after the first scan's audit (generation 2, 2026-05-22). After editing
+# this file run `python3 scripts/source-index.py remap` (no GPU rescan), then
+# `audit` to confirm.
+#
+# Deferred on purpose (left ambiguous; the planner picks from candidates with
+# full code context during its iteration - overriding here would be guessing):
+# internal/domain/inventory - "Inventory, HardwareReport" types have no clean
+# single Python file (commands/inventory.py is CLI-only, no dataclasses).
+# internal/adapters/dnsmasq - no clean source file (conf 0.2); needs real
+# investigation of where PXE/DHCP/DNS config is generated.
+
+modules:
+  # Clear renames: the adapters->tools/<name>.py rule missed these only because
+  # the Python filenames differ from the Go module name.
+  internal/adapters/talos: tools/talosctl.py
+  internal/adapters/ipmi: tools/ipmitool.py
+  # recover use-case == the Python rescue package.
+  internal/app/recover:
+    - commands/rescue/boot_install.py
+    - commands/rescue/disk_ops.py
+    - commands/rescue/hw_diag.py
+    - commands/rescue/bmc_config.py
+    - commands/rescue/ipmi_raw.py
+  # Domain value types (fuzzy mis-ranked these; verified against the source):
+  # config.py holds the Node dataclass + load_nodes/resolve_nodes.
+  internal/domain/node: config.py
+  # blueprint/ holds the provisioning-plan types (Blueprint, DeploymentState,
+  # NodeType, NodeTemplate). "Image/BootOrder" are designed alongside.
+  internal/domain/provisioning:
+    - blueprint/parser.py
+    - blueprint/state.py

@@ -1,0 +1,71 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Section from "../components/Section.astro";
+import OutcomeBadge from "../components/OutcomeBadge.astro";
+import siteData from "../content/journey/site-data.json";
+
+const base = import.meta.env.BASE_URL;
+const cur = siteData.current;
+const t = siteData.totals;
+// Newest first - "where is it now" is the common question.
+const iters = [...siteData.iters].sort((a, b) => b.iter - a.iter);
+const fmt = (n: number) => n.toLocaleString();
+---
+<BaseLayout title="The journey" section="journey">
+  <Section kicker="Section 02" title="The journey, one iter at a time" reveal={false}>
+    <p class="text-(--color-muted) leading-relaxed max-w-3xl">
+      Each iter picks a small module (a value type, a state machine, an adapter) and tries to
+      translate it. Every row links to the full writeup: the plan, the judge verdict, the
+      revisions, what landed.
+    </p>
+
+    <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+      <span class="font-mono text-(--color-muted)">now:
+        <span class="text-(--color-brand)">iter {cur.iter}</span> ·
+        <span class="text-(--color-accent)">{cur.module}</span> ·
+        <span class="text-(--color-text)">{cur.vertex}</span> ·
+        <span class="text-(--color-text)">{cur.status}</span>
+      </span>
+      <span class="text-(--color-muted)">{t.itersAccepted} accepted · {t.itersReverted} reverted · {t.commitsLanded} commits · {fmt(t.qwenTokensTotal)} local tokens</span>
+    </div>
+  </Section>
+
+  <Section reveal>
+    <div class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs uppercase tracking-wide text-(--color-muted) border-b border-(--color-border)">
+            <th class="px-3 py-2 font-medium">iter</th>
+            <th class="px-3 py-2 font-medium">module</th>
+            <th class="px-3 py-2 font-medium">outcome</th>
+            <th class="px-3 py-2 font-medium text-right">local tok</th>
+            <th class="px-3 py-2 font-medium text-right">codex</th>
+            <th class="px-3 py-2 font-medium text-right">revise</th>
+            <th class="px-3 py-2 font-medium text-right">loops</th>
+            <th class="px-3 py-2 font-medium">started</th>
+          </tr>
+        </thead>
+        <tbody>
+          {iters.map((it) => (
+            <tr class="border-b border-(--color-border)/60 hover:bg-(--color-surface-2) transition">
+              <td class="px-3 py-1.5">
+                <a href={`${base}journey/${it.slug}`} class="font-mono font-semibold text-(--color-brand) hover:underline">{String(it.iter).padStart(4, "0")}</a>
+              </td>
+              <td class="px-3 py-1.5 font-mono text-(--color-accent) whitespace-nowrap">{it.module ?? "-"}</td>
+              <td class="px-3 py-1.5"><OutcomeBadge outcome={it.outcome ?? "UNKNOWN"} /></td>
+              <td class="px-3 py-1.5 text-right font-mono text-(--color-muted)">{fmt(it.qwenTokens)}</td>
+              <td class="px-3 py-1.5 text-right font-mono text-(--color-muted)">{it.codexCalls}</td>
+              <td class="px-3 py-1.5 text-right font-mono text-(--color-muted)">{it.revisionCount}</td>
+              <td class="px-3 py-1.5 text-right font-mono text-(--color-muted)">{it.wedges}</td>
+              <td class="px-3 py-1.5 text-(--color-muted) text-xs whitespace-nowrap">{it.startedAtDisplay}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-(--color-muted) mt-3">
+      {iters.length} iterations in this run. Iter numbers are epoch-scoped; older runs live under
+      <a href={`${base}`} class="text-(--color-accent) hover:underline">snapshots</a>.
+    </p>
+  </Section>
+</BaseLayout>

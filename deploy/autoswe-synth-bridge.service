@@ -1,0 +1,25 @@
+[Unit]
+Description=autoswe synth bridge - consume /data/autoswe/synth-trigger and run synthesize-journey.sh
+Documentation=https://github.com/sddcinfo/autoswe
+# Triggered by autoswe-synth-bridge.path on PathExists=. Reads the trigger
+# file, removes it, then runs the full host-side synthesis pipeline (pnpm,
+# codex, etc.) where credentials live.
+After=network.target
+
+[Service]
+Type=oneshot
+Environment="PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="HOME=%h"
+Environment="JOURNEY_PUBLISH=1"
+WorkingDirectory=@AUTOSWE_REPO_ROOT@
+# Two steps, atomic-ish: remove the trigger first (so re-triggers during the
+# run get coalesced - only one extra run will fire after we finish), then
+# execute synth. The trigger file is removed even if synth fails so the
+# operator doesn't get stuck retriggering the same broken state.
+ExecStartPre=/bin/rm -f /data/autoswe/synth-trigger
+ExecStart=/bin/bash @AUTOSWE_REPO_ROOT@/scripts/synthesize-journey.sh synthesize --public --no-codex-cleanup --rebuild-site
+TimeoutStartSec=600
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=autoswe-synth-bridge
+Nice=10

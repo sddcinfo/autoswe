@@ -1,0 +1,6 @@
+apiVersion: v2
+name: autoswe
+description: Autoswe k3s workloads (journey-server)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

@@ -1,0 +1,21 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Section from "../components/Section.astro";
+const base = import.meta.env.BASE_URL;
+---
+<BaseLayout title="404 - not on the map" section="">
+  <Section narrow reveal={false}>
+    <div class="py-20 text-center">
+      <div class="text-xs font-mono uppercase tracking-[0.2em] text-(--color-warn) mb-4">404</div>
+      <h1 class="text-4xl sm:text-5xl font-bold tracking-tight mb-6">Not on the map</h1>
+      <p class="text-(--color-muted) max-w-md mx-auto leading-relaxed mb-8">
+        This route doesn't exist. The journey only has so many stops - try one below.
+      </p>
+      <div class="flex flex-wrap gap-3 justify-center">
+        <a href={base} class="px-5 py-2.5 rounded-lg bg-(--color-brand) text-(--color-bg) font-semibold hover:brightness-110 transition">Start</a>
+        <a href={`${base}journey`} class="px-5 py-2.5 rounded-lg border border-(--color-border-strong) hover:bg-(--color-surface) transition">Journey</a>
+        <a href={`${base}lessons`} class="px-5 py-2.5 rounded-lg border border-(--color-border-strong) hover:bg-(--color-surface) transition">Lessons</a>
+      </div>
+    </div>
+  </Section>
+</BaseLayout>

@@ -1,0 +1,64 @@
+{{- if .Values.journeyServer.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "autoswe.journeyServer.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "autoswe.journeyServer.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.journeyServer.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "autoswe.journeyServer.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "autoswe.journeyServer.selectorLabels" . | nindent 8 }}
+    spec:
+      securityContext:
+        runAsUser: {{ .Values.journeyServer.runAsUser }}
+        runAsGroup: {{ .Values.journeyServer.runAsGroup }}
+        fsGroup: {{ .Values.journeyServer.fsGroup }}
+      containers:
+        - name: journey-server
+          image: "{{ include "autoswe.image" .Values.images.journeyServer }}"
+          imagePullPolicy: {{ .Values.images.journeyServer.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.journeyServer.port }}
+              name: http
+              protocol: TCP
+          volumeMounts:
+            - name: repo
+              mountPath: /repo
+              readOnly: true
+            - name: trigger
+              mountPath: /data/autoswe
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.journeyServer.port }}
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.journeyServer.port }}
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.journeyServer.resources | nindent 12 }}
+      volumes:
+        - name: repo
+          hostPath:
+            path: {{ .Values.journeyServer.repoHostPath }}
+            type: Directory
+        - name: trigger
+          hostPath:
+            path: {{ .Values.journeyServer.triggerHostPath }}
+            type: DirectoryOrCreate
+{{- end }}

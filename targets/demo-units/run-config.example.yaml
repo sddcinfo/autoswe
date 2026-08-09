@@ -1,0 +1,17 @@
+# Example run-config for the demo-units target. Copy + set run_id per run, then
+# `autoswe runs init --config <copy>` (which renders a per-run harness and writes the
+# resolved harness path into the FROZEN <run_dir>/run-config.yaml you then `run`).
+#
+# Do NOT set `repo:` here - omit it so the run gets its own rendered harness under
+# <run_dir>/harness. (Setting repo to the live template checkout is refused.)
+run_id: demo-units-smoke-1
+target:
+  name: demo-units
+  # source_repo is relative-free here for the demo; the indexer scans this tree.
+  source_repo: /path/to/autoswe/targets/demo-units/source
+models:
+  all: claude-opus-4-8/max
+  judge:    {provider: codex, model: gpt-5.6-sol, reasoning: xhigh}
+  reviewer: {provider: codex, model: gpt-5.6-sol, reasoning: xhigh}
+limits: {writer_max_turns: 40, agent_budget: 60}
+guards: {translate_watch: off}

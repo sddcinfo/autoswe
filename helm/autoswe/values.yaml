@@ -1,0 +1,105 @@
+# autoswe Helm chart - production defaults for k3s on GB10.
+#
+# Only journey-server lives in k3s today. The autoswe.service main loop,
+# the journey-synth timer, the meta-judge timer, and the monitor timer all
+# remain host systemd units (state, toolchain, sentinels). See the
+# operator's design notes for the decision matrix.
+
+images:
+  journeyServer:
+    repository: autoswe-journey-server
+    tag: dev
+    pullPolicy: Never  # locally built + imported via `sddc k3s import-images --from-buildah`
+  orchestrator:
+    repository: ghcr.io/sddcinfo/autoswe-orchestrator
+    tag: dev
+    pullPolicy: Never  # locally built (rootless buildah) + imported into containerd
+
+# --- orchestrator (the autonomous SWE loop, AUTOSWE_POD mode) ---
+# Default OFF (replicaCount 0): the GPU-profile switch flips it to 1 in DEDICATED
+# mode and back to 0 in SHARED mode (meeting-scribe owns the GPU). It is a CPU-only
+# StatefulSet (it dials vLLM via the proxy ClusterIP, never nvidia.com/gpu), with a
+# single RWO run-state PVC whose single-writer invariant is enforced by a Lease.
+orchestrator:
+  enabled: true
+  replicaCount: 0
+  # Run-state PVC, mounted at the operator HOME .autoswe dir so BOTH a config run
+  # (~/.autoswe/runs/<id>) and the legacy run (~/.autoswe/rebuild/runtime) persist
+  # across restarts on the same sticky volume. RWO: the Lease guarantees one writer.
+  dataDir: /home/operator/.autoswe
+  runState:
+    storageClassName: local-path
+    size: 20Gi
+  # Source run-config for a config run. When `yaml` is set, an init container runs
+  # `autoswe runs ensure` (create-only-idempotent) onto the PVC and the pod runs that
+  # run; `runId` MUST match run_id in the yaml (it selects the frozen snapshot path).
+  # When `yaml` is empty the pod falls back to `autoswe run --legacy`.
+  runConfig:
+    runId: ""
+    yaml: ""
+  # Single-writer Lease (coordination.k8s.io). The pod's RBAC is scoped to exactly
+  # this Lease name. Empty name => leasing disabled (dev/test only, NOT for k3s).
+  lease:
+    name: autoswe-orchestrator
+    durationSeconds: 30
+  # Extra env injected verbatim (name/value pairs). Use for model routing the pod
+  # cannot derive from the age bundle (it never decrypts it): the keyless coding-vLLM
+  # proxy URL autosre dials in --legacy, any model overrides, etc. Kept generic so the
+  # chart does not hardcode autosre-internal var names.
+  extraEnv: []
+  # - name: AUTOSRE_PROXY_URL
+  #   value: "http://10.96.0.30:8010/v1"
+  # Codex external-judge egress: route through an in-cluster FQDN-allowlist forward
+  # proxy (its ClusterIP is inside serviceCIDR, so the deny-all-external policy holds).
+  # Empty => no proxy (the judge cannot reach OpenAI; deny-all-external still holds).
+  httpsProxy: ""
+  # Read-only Secret with the scoped Codex/OpenAI token (+ optional GH_TOKEN). Created
+  # out-of-band (kubectl create secret) per the Phase 0 least-privilege model; the age
+  # keypair / full creds bundle are NEVER mounted. Empty => no secret mounted (legacy).
+  secretName: ""
+  # Egress NetworkPolicy: deny-all, then allow only kube-dns + the cluster service
+  # CIDR (kube-apiserver for Lease renew, the vLLM/proxy ClusterIPs, the forward proxy).
+  # Arbitrary external hosts are blocked. extraCIDRs adds an off-cluster proxy node IP.
+  egress:
+    enabled: true
+    serviceCIDR: "10.96.0.0/12"
+    dnsPort: 53
+    extraCIDRs: []
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  resources:
+    requests:
+      cpu: "500m"
+      memory: "1Gi"
+      ephemeral-storage: "2Gi"
+    limits:
+      cpu: "4"
+      memory: "8Gi"
+      ephemeral-storage: "20Gi"
+
+# --- journey-server (operator-facing docs HTTP) ---
+journeyServer:
+  enabled: true
+  replicaCount: 1
+  port: 8765
+  nodePort: 30765
+  # Host paths mounted into the pod. The journey-web/dist mount is RW because
+  # autoswe-journey-synth.service writes to it (and the host bridge does too);
+  # both run as the operator user (UID 1000 by default).
+  # repoHostPath MUST be set by the operator to the absolute path of this repo
+  # checkout on the k3s node, e.g. /home/<operator>/autoswe.
+  repoHostPath: /path/to/autoswe
+  triggerHostPath: /data/autoswe  # /synthesize writes synth-trigger here; host bridge consumes it
+  # Default UID/GID for the operator user. Override to match the host account
+  # that owns repoHostPath and writes journey-web/dist.
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  resources:
+    limits:
+      cpu: "500m"
+      memory: "256Mi"
+    requests:
+      cpu: "50m"
+      memory: "64Mi"

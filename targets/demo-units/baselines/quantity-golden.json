@@ -1,0 +1,26 @@
+[
+  {
+    "value": 1000,
+    "src": "m",
+    "dst": "km",
+    "result": 1.0
+  },
+  {
+    "value": 5,
+    "src": "km",
+    "dst": "m",
+    "result": 5000.0
+  },
+  {
+    "value": 250,
+    "src": "cm",
+    "dst": "m",
+    "result": 2.5
+  },
+  {
+    "value": 3,
+    "src": "m",
+    "dst": "mm",
+    "result": 3000.0
+  }
+]

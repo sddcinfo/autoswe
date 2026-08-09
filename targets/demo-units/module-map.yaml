@@ -1,0 +1,3 @@
+# demo-units module -> Python source overrides.
+modules:
+  internal/domain/quantity: source/quantity.py

@@ -1,0 +1,21 @@
+[Unit]
+Description=autoswe system-state monitor - time-series health + performance capture (no blind spots)
+Documentation=https://github.com/sddcinfo/autoswe
+
+[Service]
+Type=oneshot
+Environment="PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="HOME=%h"
+# Source AUTOSWE_VLLM_URL (and any other AUTOSWE_* knobs) from the file that
+# `sddc k3s deploy --stack autosre` refreshes on every deploy. The leading
+# dash makes a missing file non-fatal: the script falls back to the
+# default http://127.0.0.1:8010 if the env file is absent, which is the
+# right behavior for pre-migration installs.
+EnvironmentFile=-%h/.config/autoswe/cluster.env
+# --log appends a flat record (tps, GPU power/clocks, contention, iter/vertex,
+# parity, CRIT/WARN) to system-state.jsonl every run -> a queryable time series.
+ExecStart=/usr/bin/env python3 @AUTOSWE_REPO_ROOT@/deploy/system_state.py --log
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=autoswe-monitor
+Nice=15

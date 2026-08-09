@@ -1,0 +1,12 @@
+[Unit]
+Description=autoswe journey synthesizer - fires every 15 min to refresh aggregate docs + 8765 site
+Documentation=https://github.com/sddcinfo/autoswe
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=15min
+Unit=autoswe-journey-synth.service
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

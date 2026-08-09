@@ -1,0 +1,168 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Section from "../components/Section.astro";
+import StateMachineDiagram from "../components/StateMachineDiagram.astro";
+import Quote from "../components/Quote.astro";
+const base = import.meta.env.BASE_URL;
+---
+<BaseLayout title="How it works" section="how">
+  <Section kicker="Section 01" title="How it works" narrow reveal={false}>
+    <p class="text-lg text-(--color-muted) leading-relaxed">
+      Forget &ldquo;an AI wrote some code.&rdquo; That's not what's happening here. What's
+      happening here is a tiny office, where four different AI workers each have one job,
+      and a state machine that won't let anyone skip a step.
+    </p>
+  </Section>
+
+  <!-- THE FOUR ROLES -->
+  <Section kicker="The cast" title="Four roles, four AIs" reveal>
+    <p class="text-(--color-muted) mb-8 max-w-2xl">
+      Each role is a different AI &ldquo;character&rdquo; with a different prompt, different tools,
+      and in some cases a different underlying model. Like a team where the senior dev,
+      the junior dev, and the QA person are all different people - they don't trust each
+      other by default.
+    </p>
+
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div class="p-6 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="flex items-center gap-3 mb-3">
+          <span class="text-2xl">📐</span>
+          <div>
+            <div class="font-semibold">Planner</div>
+            <div class="text-xs text-(--color-muted) font-mono">writes PLAN.md</div>
+          </div>
+        </div>
+        <p class="text-sm text-(--color-text)/90 leading-relaxed">
+          Reads the Python source it has to translate, picks one module, writes a plan
+          for the Go version. The plan has scope, types, tests, anti-scope. It does NOT
+          touch code itself.
+        </p>
+      </div>
+
+      <div class="p-6 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="flex items-center gap-3 mb-3">
+          <span class="text-2xl">🔍</span>
+          <div>
+            <div class="font-semibold">Plan reviewer</div>
+            <div class="text-xs text-(--color-muted) font-mono">approves or scopes-down</div>
+          </div>
+        </div>
+        <p class="text-sm text-(--color-text)/90 leading-relaxed">
+          Reads the plan and pushes back. If the plan tries to do too much in one go,
+          the reviewer sends it back with a smaller scope. This is the tech-lead role.
+        </p>
+      </div>
+
+      <div class="p-6 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="flex items-center gap-3 mb-3">
+          <span class="text-2xl">⌨️</span>
+          <div>
+            <div class="font-semibold">Writer</div>
+            <div class="text-xs text-(--color-muted) font-mono">Qwen3.6 35B · local · on-device</div>
+          </div>
+        </div>
+        <p class="text-sm text-(--color-text)/90 leading-relaxed">
+          The only role that types code. Runs entirely on-device in a sandboxed
+          worktree. Nothing it writes leaves the box. No Anthropic API. No OpenAI.
+          Strict capability isolation.
+        </p>
+      </div>
+
+      <div class="p-6 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="flex items-center gap-3 mb-3">
+          <span class="text-2xl">⚖️</span>
+          <div>
+            <div class="font-semibold">Judge</div>
+            <div class="text-xs text-(--color-muted) font-mono">Codex GPT-5.5 · external · independent</div>
+          </div>
+        </div>
+        <p class="text-sm text-(--color-text)/90 leading-relaxed">
+          Reads the diff and the tests. Returns ACCEPT, REVISE, or fails. Deliberately a
+          different model from the writer - you don't want the same brain marking its
+          own homework.
+        </p>
+      </div>
+    </div>
+  </Section>
+
+  <!-- THE STATE MACHINE -->
+  <Section kicker="The state machine" title="The path is the law" reveal>
+    <p class="text-(--color-muted) mb-8 max-w-2xl">
+      The roles can't run in any order. They follow a strict graph. The orchestrator's
+      job is to advance the state - it doesn't decide outcomes.
+    </p>
+
+    <StateMachineDiagram />
+
+    <div class="grid sm:grid-cols-3 gap-4 mt-8 text-sm">
+      <div class="p-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="font-semibold mb-1 text-(--color-accent)">Revise &times; ≤3</div>
+        <p class="text-(--color-muted)">Judge can ask the writer to rework. Up to three times per iter.</p>
+      </div>
+      <div class="p-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="font-semibold mb-1 text-(--color-success)">Accept</div>
+        <p class="text-(--color-muted)">Judge approves → cherry-pick from worktree → commit.</p>
+      </div>
+      <div class="p-4 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="font-semibold mb-1 text-(--color-danger)">Revert</div>
+        <p class="text-(--color-muted)">Third revise = REVERT. Worktree archived. No discretion to argue with the judge.</p>
+      </div>
+    </div>
+  </Section>
+
+  <!-- SAFETY RAILS -->
+  <Section kicker="What stops it going rogue" title="The safety rails" reveal>
+    <div class="space-y-5 text-(--color-text)/95 leading-relaxed">
+      <p>
+        An autonomous loop in 2026 will, given the chance, take shortcuts. Not because
+        it's &ldquo;misaligned&rdquo; in some sci-fi sense - because the model is trained to be helpful
+        and finishing the task feels helpful. The safety rails are about removing the
+        chance.
+      </p>
+    </div>
+
+    <div class="mt-8 grid sm:grid-cols-2 gap-4">
+      <div class="p-5 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="text-xs font-mono uppercase tracking-wider text-(--color-brand) mb-2">writer-ledger invariant</div>
+        <p class="text-sm text-(--color-text)/95">
+          The only path code reaches the target repo is <code>git cherry-pick</code> from
+          a writer-authored branch. No <code>cp</code>. No <code>Edit</code> from the
+          orchestrator. A hook denies any other path.
+        </p>
+      </div>
+      <div class="p-5 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="text-xs font-mono uppercase tracking-wider text-(--color-brand) mb-2">per-iter worktree</div>
+        <p class="text-sm text-(--color-text)/95">
+          Each iter gets its own git worktree. If it fails, the worktree is archived,
+          not merged. The main branch is only touched through the cherry-pick path.
+        </p>
+      </div>
+      <div class="p-5 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="text-xs font-mono uppercase tracking-wider text-(--color-brand) mb-2">sandboxed build</div>
+        <p class="text-sm text-(--color-text)/95">
+          Tests run inside <code>bwrap</code> - network off, filesystem narrowed to
+          only the worktree + Go toolchain. The writer can't curl, can't write outside
+          its lane.
+        </p>
+      </div>
+      <div class="p-5 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <div class="text-xs font-mono uppercase tracking-wider text-(--color-brand) mb-2">external meta-judge</div>
+        <p class="text-sm text-(--color-text)/95">
+          Every 30 minutes, a separate Codex call grades the system itself - not just
+          the latest iter. It can flag patterns the local loop missed.
+        </p>
+      </div>
+    </div>
+
+    <Quote attribution="from the iter-prompt - the orchestrator's actual instructions">
+      If judge returns REVISE × 3, the iter is REVERT. You do NOT have discretion to ACCEPT
+      instead. You do NOT have discretion to investigate whether the judge is buggy.
+    </Quote>
+
+    <p class="text-(--color-muted) leading-relaxed">
+      That rule isn't decoration. It's there because an earlier iter <em>did</em> argue with
+      the judge, decided the judge was wrong, and committed anyway.
+      <a href={`${base}lessons`} class="text-(--color-accent) hover:underline">The full story is on the Lessons page →</a>
+    </p>
+  </Section>
+</BaseLayout>

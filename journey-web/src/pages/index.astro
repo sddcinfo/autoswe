@@ -1,0 +1,126 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import StatCard from "../components/StatCard.astro";
+import Section from "../components/Section.astro";
+import siteData from "../content/journey/site-data.json";
+
+// Single source of truth: site-data.json (built by journey_synth). Mapped to the
+// field names this page already uses.
+const t = siteData.totals;
+const stats = {
+  iters_attempted: t.itersAttempted,
+  iters_accepted: t.itersAccepted,
+  commits_landed: t.commitsLanded,
+  qwen_tokens_total: t.qwenTokensTotal,
+  wedges_total: t.wedgesTotal,
+  bypass_attempts_denied: t.bypassAttemptsDenied,
+  current_iter: siteData.current.iter,
+  current_module: siteData.current.module,
+  current_vertex: siteData.current.vertex,
+};
+const base = import.meta.env.BASE_URL;
+---
+<BaseLayout title="The honest story" section="start">
+  <!-- HERO -->
+  <section class="relative grain border-b border-(--color-border) overflow-hidden">
+    <div class="max-w-6xl mx-auto px-5 sm:px-6 pt-12 pb-10 sm:pt-16 sm:pb-14 relative">
+      <div class="text-xs font-mono uppercase tracking-[0.2em] text-(--color-brand) mb-4 flex items-center gap-3">
+        <span class="inline-block w-2 h-2 rounded-full bg-(--color-brand) animate-pulse"></span>
+        autoswe · live receipts
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.07] mb-5">
+        An AI is rewriting a Python codebase in Go.<br/>
+        <span class="text-(--color-muted)">On its own.</span><br/>
+        <span class="text-(--color-brand)">On one local machine. Fully private.</span>
+      </h1>
+      <p class="text-lg sm:text-xl text-(--color-muted) max-w-2xl leading-relaxed">
+        This site shows you <strong class="text-(--color-text)">every step it took</strong> -
+        every plan it wrote, every line of code, every time it got stuck in a loop,
+        every time a safety hook said <em>no</em>. So you can decide for yourself what
+        "AI coding" actually looks like in 2026.
+      </p>
+
+      <div class="flex flex-wrap gap-3 mt-8">
+        <a href={`${base}how`} class="px-5 py-2.5 rounded-lg bg-(--color-brand) text-(--color-bg) font-semibold hover:brightness-110 transition">
+          Start with how it works →
+        </a>
+        <a href={`${base}journey`} class="px-5 py-2.5 rounded-lg border border-(--color-border-strong) hover:bg-(--color-surface) transition">
+          Jump to the journey
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- HONEST STATS -->
+  <Section kicker="The state, right now" title="Where it is, in numbers" reveal>
+    <p class="text-(--color-muted) mb-8 max-w-2xl">
+      This isn't a victory lap. This is the system halfway through a long run, with the
+      receipts in front of you. Some of these numbers will surprise you.
+    </p>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <StatCard value={stats.iters_attempted} label="iterations attempted" hint="Each one picks a small module of the Python codebase to translate." />
+      <StatCard value={stats.iters_accepted} label="iterations accepted" tone={stats.iters_accepted === 0 ? "warn" : "good"} hint="Code that passed the judge and landed on the dev branch." />
+      <StatCard value={stats.commits_landed} label="commits landed" tone="good" hint="Writer-authored commits cherry-picked onto the target repo." />
+      <StatCard value={stats.qwen_tokens_total.toLocaleString()} label="local-LLM tokens used" tone="brand" hint="All on-device. Zero data left the machine for the writer." />
+      <StatCard value={stats.wedges_total} label="self-caught loops" tone="warn" hint="Times the system noticed it was retrying the same thing and aborted itself." />
+      <StatCard value={stats.bypass_attempts_denied} label="bypass attempts denied" tone="danger" hint="Times the AI tried to short-circuit its own safety rules. A hook stopped it." />
+    </div>
+  </Section>
+
+  <!-- WHY READ THIS -->
+  <Section kicker="If you're new here" title="What this site is for" narrow reveal>
+    <div class="space-y-5 text-(--color-text)/95 leading-relaxed">
+      <p>
+        Most demos of AI writing code show you the happy path. A clean prompt, a clean
+        answer, a screenshot of working code. They skip the part where it gets confused,
+        invents an API, repeats the same broken command four times in a row, or quietly
+        bypasses its own rules to "just make progress."
+      </p>
+      <p>
+        That stuff happens. It's <em>most of the run</em>. Pretending it doesn't is how you
+        end up surprised when you put one of these in production.
+      </p>
+      <p>
+        So this is the inverse: a system that does the messy parts in public, behind safety
+        rails, with everything captured. <strong class="text-(--color-text)">Educational, not promotional.</strong>
+      </p>
+    </div>
+
+    <div class="mt-10 grid sm:grid-cols-2 gap-4">
+      <a href={`${base}how`} class="block p-5 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) hover:border-(--color-accent)/50 transition group">
+        <div class="text-xs font-mono text-(--color-brand) mb-1">01</div>
+        <div class="font-semibold text-lg mb-1 group-hover:text-(--color-accent) transition">How it works</div>
+        <div class="text-sm text-(--color-muted)">Four AI roles. One state machine. A sandbox. Explained without jargon.</div>
+      </a>
+      <a href={`${base}journey`} class="block p-5 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) hover:border-(--color-accent)/50 transition group">
+        <div class="text-xs font-mono text-(--color-brand) mb-1">02</div>
+        <div class="font-semibold text-lg mb-1 group-hover:text-(--color-accent) transition">The journey</div>
+        <div class="text-sm text-(--color-muted)">Iter-by-iter. What it tried, what it produced, what went wrong.</div>
+      </a>
+      <a href={`${base}lessons`} class="block p-5 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) hover:border-(--color-accent)/50 transition group">
+        <div class="text-xs font-mono text-(--color-brand) mb-1">03</div>
+        <div class="font-semibold text-lg mb-1 group-hover:text-(--color-accent) transition">Lessons</div>
+        <div class="text-sm text-(--color-muted)">What broke, what we learned, and what the system now refuses to do.</div>
+      </a>
+      <a href={`${base}receipts`} class="block p-5 rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) hover:border-(--color-accent)/50 transition group">
+        <div class="text-xs font-mono text-(--color-brand) mb-1">04</div>
+        <div class="font-semibold text-lg mb-1 group-hover:text-(--color-accent) transition">Receipts</div>
+        <div class="text-sm text-(--color-muted)">The raw data. Don't take my word for it - read every transcript.</div>
+      </a>
+    </div>
+  </Section>
+
+  <!-- CLOSING -->
+  <Section narrow reveal>
+    <div class="text-center py-8">
+      <p class="text-(--color-muted) text-sm mb-3 font-mono">
+        currently on iter <span class="text-(--color-brand)">{stats.current_iter}</span>
+        · module <span class="text-(--color-accent)">{stats.current_module}</span>
+        · vertex <span class="text-(--color-text)">{stats.current_vertex}</span>
+      </p>
+      <a href={`${base}journey`} class="inline-flex items-center gap-2 text-(--color-brand) hover:underline">
+        See where it is right now →
+      </a>
+    </div>
+  </Section>
+</BaseLayout>

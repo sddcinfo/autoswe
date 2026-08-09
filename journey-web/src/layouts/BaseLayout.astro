@@ -1,0 +1,56 @@
+---
+import "../styles/global.css";
+import Nav from "../components/Nav.astro";
+
+interface Props {
+  title: string;
+  description?: string;
+  section?: string;
+}
+
+const { title, description = "An autonomous AI loop rewriting a Python codebase in Go - every step, every wedge, every receipt.", section = "" } = Astro.props;
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title} - autoswe journey</title>
+  <meta name="description" content={description} />
+  <meta name="color-scheme" content="light dark" />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2376b900'/%3E%3Ctext x='16' y='22' font-family='monospace' font-size='18' font-weight='700' fill='%230a0e14' text-anchor='middle'%3E%E2%96%B6%3C/text%3E%3C/svg%3E" />
+  <!-- No-flash theme: set the class BEFORE first paint from stored pref, else OS. -->
+  <script is:inline>
+    (function () {
+      try {
+        var t = localStorage.getItem("theme");
+        if (t !== "light" && t !== "dark") {
+          t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        var r = document.documentElement;
+        r.classList.toggle("dark", t === "dark");
+        r.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="min-h-screen flex flex-col">
+  <Nav current={section} />
+  <main class="flex-1">
+    <slot />
+  </main>
+  <footer class="border-t border-(--color-border) mt-16 py-8 text-sm text-(--color-muted)">
+    <div class="max-w-5xl mx-auto px-6 flex flex-col sm:flex-row justify-between gap-4">
+      <div>
+        <span class="text-(--color-text)">autoswe</span> - autonomous rewrite loop on a single box
+      </div>
+      <div class="font-mono text-xs">
+        Built with Astro + Tailwind v4
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

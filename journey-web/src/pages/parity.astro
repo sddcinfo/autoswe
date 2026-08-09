@@ -1,0 +1,80 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Section from "../components/Section.astro";
+import siteData from "../content/journey/site-data.json";
+
+const p = siteData.parity;
+const dims = p.dimensions ?? [];
+const modules = p.modules ?? [];
+const c = p.counts ?? {};
+
+// Short header label for each dimension id (e.g. "config-compat" -> "config").
+const shortDim = (id: string) => id.split("-")[0];
+
+const cellClass: Record<string, string> = {
+  green: "bg-(--color-success) text-(--color-bg)",
+  red: "bg-(--color-danger) text-(--color-bg)",
+  manual: "bg-(--color-warn) text-(--color-bg)",
+  na: "bg-(--color-surface-2) text-(--color-muted)",
+};
+const cellGlyph: Record<string, string> = { green: "✓", red: "·", manual: "M", na: "" };
+const pct = c.total ? Math.round((100 * (c.green ?? 0)) / (c.total - (c.na ?? 0) || 1)) : 0;
+---
+<BaseLayout title="Parity matrix" section="parity">
+  <Section kicker="Acceptance" title="The parity matrix" reveal={false}>
+    <p class="text-(--color-muted) leading-relaxed max-w-3xl">
+      The non-negotiable acceptance criterion: every module of the Python codebase reaches
+      behavioural parity in Go across {dims.length} dimensions. The loop drives the
+      machine-verifiable cells to green and stops at the cells only a human can sign off.
+    </p>
+
+    <div class="mt-5 flex flex-wrap gap-2 text-sm">
+      <span class="px-3 py-1 rounded-full bg-(--color-success)/15 text-(--color-success) font-mono">{c.green ?? 0} green</span>
+      <span class="px-3 py-1 rounded-full bg-(--color-warn)/15 text-(--color-warn) font-mono">{c.manual ?? 0} manual</span>
+      <span class="px-3 py-1 rounded-full bg-(--color-danger)/15 text-(--color-danger) font-mono">{c.red ?? 0} red</span>
+      <span class="px-3 py-1 rounded-full bg-(--color-surface-2) text-(--color-muted) font-mono">{c.na ?? 0} n/a</span>
+      <span class="px-3 py-1 rounded-full border border-(--color-border) text-(--color-text) font-mono">{pct}% of applicable cells green</span>
+    </div>
+  </Section>
+
+  <Section reveal>
+    <div class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+      <table class="text-xs border-collapse">
+        <thead>
+          <tr class="text-(--color-muted)">
+            <th class="sticky left-0 bg-(--color-surface) px-3 py-2 text-left font-medium">module</th>
+            {dims.map((d: any) => (
+              <th class="px-2 py-2 font-medium align-bottom" title={`${d.id}: ${d.description}`}>
+                <span class="inline-block whitespace-nowrap">{shortDim(d.id)}</span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {modules.map((m: any) => (
+            <tr class="border-t border-(--color-border)/60">
+              <td class="sticky left-0 bg-(--color-surface) px-3 py-1 font-mono text-(--color-accent) whitespace-nowrap">{m.id}</td>
+              {dims.map((d: any) => {
+                const st = m.cells?.[d.id] ?? "na";
+                return (
+                  <td class="px-1 py-1 text-center">
+                    <span
+                      class:list={["inline-grid place-items-center w-6 h-6 rounded font-mono font-bold", cellClass[st]]}
+                      title={`${m.id} · ${d.id}: ${st}`}
+                    >{cellGlyph[st]}</span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-(--color-muted) mt-3">
+      <span class="font-mono text-(--color-success)">✓</span> auto-verified by a test ·
+      <span class="font-mono text-(--color-warn)">M</span> manual (operator sign-off only) ·
+      <span class="font-mono text-(--color-danger)">·</span> remaining ·
+      blank = not applicable. Hover a cell for the exact dimension.
+    </p>
+  </Section>
+</BaseLayout>

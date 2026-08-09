@@ -1,0 +1,144 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Section from "../components/Section.astro";
+import siteData from "../content/journey/site-data.json";
+
+const cost = siteData.cost ?? {};
+const cumulative = cost.cumulative ?? {};
+const timeline = siteData.timeline ?? [];
+const fmt = (n: number) => (n ?? 0).toLocaleString();
+const kindTone: Record<string, string> = {
+  commit: "text-(--color-success)",
+  wedge: "text-(--color-warn)",
+  restart: "text-(--color-danger)",
+  "iter-start": "text-(--color-accent)",
+  "iter-end": "text-(--color-brand)",
+};
+---
+<BaseLayout title="Receipts" section="receipts">
+  <Section kicker="Section 04" title="Don't trust me. Read it." narrow reveal={false}>
+    <p class="text-lg text-(--color-muted) leading-relaxed">
+      Every claim on this site traces back to an append-only record the loop wrote as it
+      ran - transcripts, state, verdicts, bypass attempts, every command, every token count.
+      Nothing here is hand-typed; it is all synthesized from those records.
+    </p>
+    <p class="text-(--color-muted) mt-3 leading-relaxed">
+      This page is the redacted, published view of those artifacts. Below: the token
+      accounting, the event timeline, and a catalogue of what gets captured.
+    </p>
+  </Section>
+
+  <!-- COST -->
+  <Section kicker="Receipts · cost" title="Token accounting" reveal>
+    <p class="text-(--color-muted) mb-4 text-sm max-w-3xl">
+      Three separate axes, never conflated. Local-LLM tokens (free, deterministic).
+      External judge calls (subscription, not per-token billed). And, explicitly, no fake
+      dollar figure. Synthesized from transcripts.
+    </p>
+    <div class="grid grid-cols-3 gap-3 mb-4">
+      <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-4">
+        <div class="text-2xl font-bold font-mono text-(--color-brand)">{fmt(cumulative.qwenTokens)}</div>
+        <div class="text-xs text-(--color-muted) mt-1">local-LLM tokens (on-device)</div>
+      </div>
+      <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-4">
+        <div class="text-2xl font-bold font-mono text-(--color-accent)">{fmt(cumulative.codexCalls)}</div>
+        <div class="text-xs text-(--color-muted) mt-1">external judge calls</div>
+      </div>
+      <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-4">
+        <div class="text-2xl font-bold font-mono text-(--color-text)">$0</div>
+        <div class="text-xs text-(--color-muted) mt-1">claimed dollar cost</div>
+      </div>
+    </div>
+    <div class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs uppercase tracking-wide text-(--color-muted) border-b border-(--color-border)">
+            <th class="px-3 py-2 font-medium">iter</th>
+            <th class="px-3 py-2 font-medium">module</th>
+            <th class="px-3 py-2 font-medium text-right">local tokens</th>
+            <th class="px-3 py-2 font-medium text-right">codex calls</th>
+            <th class="px-3 py-2 font-medium text-right">wall</th>
+          </tr>
+        </thead>
+        <tbody>
+          {(cost.perIter ?? []).slice().reverse().map((r: any) => (
+            <tr class="border-b border-(--color-border)/60">
+              <td class="px-3 py-1.5 font-mono text-(--color-brand)">{String(r.iter).padStart(4, "0")}</td>
+              <td class="px-3 py-1.5 font-mono text-(--color-accent) whitespace-nowrap">{r.module ?? "-"}</td>
+              <td class="px-3 py-1.5 text-right font-mono text-(--color-muted)">{fmt(r.qwenTokens)}</td>
+              <td class="px-3 py-1.5 text-right font-mono text-(--color-muted)">{r.codexCalls}</td>
+              <td class="px-3 py-1.5 text-right font-mono text-(--color-muted) text-xs">{r.wallDisplay}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </Section>
+
+  <!-- TIMELINE -->
+  <Section kicker="Receipts · timeline" title="Every commit and every self-caught loop" reveal>
+    <p class="text-(--color-muted) mb-4 text-sm max-w-3xl">
+      Chronological event log: commits to the target repo, self-caught loops, watchdog
+      restarts, iteration boundaries. Newest first.
+    </p>
+    <ol class="space-y-1.5">
+      {timeline.slice().reverse().map((e: any) => (
+        <li class="flex gap-3 text-sm">
+          <span class="font-mono text-xs text-(--color-muted) shrink-0 w-44">{e.display}</span>
+          <span class={`font-mono text-xs uppercase shrink-0 w-16 ${kindTone[e.kind] ?? "text-(--color-muted)"}`}>{e.kind}</span>
+          <span class="text-(--color-text)/90">{e.description}</span>
+        </li>
+      ))}
+    </ol>
+  </Section>
+
+  <!-- WHAT GETS CAPTURED -->
+  <Section narrow reveal>
+    <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-6 sm:p-8">
+      <h3 class="text-lg font-semibold mb-4">What the loop captures, every run</h3>
+      <p class="text-sm text-(--color-muted) mb-5">
+        Each of these is an append-only artifact written as the run progresses. The site is
+        rebuilt from them; nothing on it exists that one of these can't account for.
+      </p>
+      <div class="space-y-3 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-2">
+          <span class="font-semibold text-(--color-brand)">Durable state machine</span>
+          <span class="text-(--color-muted)">current iter, module, vertex, and the full outcome history</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-2">
+          <span class="font-semibold text-(--color-brand)">Judge verdicts</span>
+          <span class="text-(--color-muted)">every accept / revise / revert decision, with its reason</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-2">
+          <span class="font-semibold text-(--color-brand)">Loop-detector events</span>
+          <span class="text-(--color-muted)">every time the system caught itself retrying the same thing</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-2">
+          <span class="font-semibold text-(--color-brand)">Denied bypass attempts</span>
+          <span class="text-(--color-muted)">every time a safety hook refused a tool call</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-2">
+          <span class="font-semibold text-(--color-brand)">Per-iter worktree</span>
+          <span class="text-(--color-muted)">the plan, the judge record, and the generated code, archived per iteration</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-2">
+          <span class="font-semibold text-(--color-brand)">Meta-judge runs</span>
+          <span class="text-(--color-muted)">an independent health grade of the whole loop, on a timer</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[220px_1fr] gap-2">
+          <span class="font-semibold text-(--color-brand)">Full model transcripts</span>
+          <span class="text-(--color-muted)">every model turn, with its token count and every tool call</span>
+        </div>
+      </div>
+
+      <hr class="my-6 border-(--color-border)" />
+
+      <p class="text-sm text-(--color-muted)">
+        The site is regenerated automatically from these records as the run progresses, with a
+        fail-closed redaction pass so nothing machine-specific ships. Each rebuild is also
+        cross-checked: the headline numbers here are independently recomputed from the raw
+        records, and a mismatch blocks the build.
+      </p>
+    </div>
+  </Section>
+</BaseLayout>

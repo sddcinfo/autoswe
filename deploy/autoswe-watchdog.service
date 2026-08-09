@@ -1,0 +1,10 @@
+[Unit]
+Description=autoswe liveness watchdog - restart autoswe.service if state.json heartbeat is stale
+Documentation=https://github.com/sddcinfo/autoswe
+
+[Service]
+Type=oneshot
+ExecStart=@AUTOSWE_REPO_ROOT@/deploy/liveness-watchdog.py
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=autoswe-watchdog

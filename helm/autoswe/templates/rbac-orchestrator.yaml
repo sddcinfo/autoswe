@@ -1,0 +1,47 @@
+{{- if .Values.orchestrator.enabled }}
+# Dedicated ServiceAccount whose ONLY rights are over the single-writer Lease
+# (Phase 0: the one narrow RBAC exception to "no cluster access"). The token is
+# mounted solely so the orchestrator can acquire/renew/release its own Lease; it
+# grants no other API access. resourceNames pins it to exactly this Lease.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "autoswe.orchestrator.serviceAccount" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "autoswe.orchestrator.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "autoswe.orchestrator.name" . }}-lease
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "autoswe.orchestrator.labels" . | nindent 4 }}
+rules:
+  # create needs no resourceName (the object does not exist yet); get/update/list are
+  # pinned to the single Lease this orchestrator owns, so it can never touch another.
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["create", "list"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    resourceNames: ["{{ .Values.orchestrator.lease.name }}"]
+    verbs: ["get", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "autoswe.orchestrator.name" . }}-lease
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "autoswe.orchestrator.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "autoswe.orchestrator.name" . }}-lease
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "autoswe.orchestrator.serviceAccount" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

@@ -1,0 +1,22 @@
+---
+interface Props {
+  value: string | number;
+  label: string;
+  hint?: string;
+  tone?: "default" | "good" | "warn" | "danger" | "brand";
+}
+const { value, label, hint, tone = "default" } = Astro.props;
+
+const toneClass = {
+  default: "text-(--color-text)",
+  good: "text-(--color-success)",
+  warn: "text-(--color-warn)",
+  danger: "text-(--color-danger)",
+  brand: "text-(--color-brand)",
+}[tone];
+---
+<div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-4 shadow-(--shadow-card)">
+  <div class={`text-2xl font-bold tracking-tight font-mono ${toneClass}`}>{value}</div>
+  <div class="text-sm text-(--color-muted) mt-1">{label}</div>
+  {hint && <div class="text-xs text-(--color-muted)/80 mt-1.5 leading-snug">{hint}</div>}
+</div>

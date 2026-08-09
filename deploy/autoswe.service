@@ -1,0 +1,55 @@
+[Unit]
+Description=autoswe - autonomous self-improving Go rewrite (autosre claude → local Qwen3.6)
+Documentation=https://github.com/sddcinfo/autoswe
+After=network-online.target meeting-scribe.service
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=10
+
+[Service]
+Type=simple
+
+WorkingDirectory=@AUTOSWE_REPO_ROOT@
+Environment="HOME=%h"
+Environment="PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/cuda/bin:/usr/local/bin:/usr/bin:/bin"
+
+# Pre-flight: only check scaffold presence. PAUSE_HARD handling moved into the
+# wrapper (sleep-blocks instead of exiting) so systemd doesn't busy-respawn.
+ExecStartPre=/bin/sh -c 'test -f @AUTOSWE_REPO_ROOT@/.autoswe/scenarios/iter-prompt.md'
+
+# The actual loop. autosre claude reads the iter prompt and dispatches the swarm.
+# If it exits (iter completes, sentinel triggered, model decided to stop), systemd
+# respawns it after RestartSec. Re-entry is idempotent - the iter prompt's
+# "Iteration control" section re-reads state.json and continues from there.
+ExecStart=%h/.local/bin/autoswe run --legacy
+
+# Restart policy:
+# - always = survives normal exit (MAX_RUN cycle boundary), crashes, kills
+# - RestartSec=60 = generous so soft-pause loops don't busy-spin
+# - Exit 75 (from PAUSE_HARD preflight) → still respawned (operator clears sentinel manually)
+# - Exit 10 (DONE_EXIT_CODE) → NOT respawned: the run finished (matrix green /
+#   COMPLETE) or is unrecoverably broken (CONFIG_ERROR / SUBSTRATE_BROKEN), so the
+#   wrapper self-stops the service instead of re-discovering the same state every
+#   60s. The operator runs `autoswe start` to begin a new epoch.
+Restart=always
+RestartSec=60
+RestartPreventExitStatus=10
+
+# Don't kill OOM-style if Qwen+swarm spike (translate has its own priority lane
+# and vllm_priority_preempt patch - we are deferable, not memory-stressed).
+OOMScoreAdjust=-100
+Nice=10
+
+# Generous timeout - orchestrator may take minutes to land its current vertex
+# after SIGTERM (in-flight subagents need to wind down cleanly).
+KillSignal=SIGTERM
+TimeoutStopSec=180
+
+# Logs to journalctl --user -u sddc-rebuild (and also captured by tmux pipe-pane
+# if running inside the sddc-rebuild tmux session).
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sddc-rebuild
+
+[Install]
+WantedBy=default.target

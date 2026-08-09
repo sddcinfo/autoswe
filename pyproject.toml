@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autoswe"
+version = "0.4.0"
+description = "Operator CLI for the autonomous self-improving Go-rewrite loop"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.12"
+dependencies = [
+    "click>=8.1",
+    "rich>=13.0",
+    "PyYAML>=6.0",
+]
+
+[project.scripts]
+# The Click entry symbol is the group `cli` in autoswe_cli/cli.py (there is no
+# `main`); no-subcommand falls through to the interactive TUI.
+autoswe = "autoswe_cli.cli:cli"
+
+[tool.setuptools]
+# The importable packages live under scripts/ (the old sys.path-insertion root);
+# the loose scripts beside them (journey_server.py, watch_active.py, …) stay
+# path-invoked and are intentionally NOT packaged.
+package-dir = { "" = "scripts" }
+
+[tool.setuptools.packages.find]
+where = ["scripts"]
+include = ["autoswe_cli*", "journey_synth*", "source_index*"]
+
+[tool.ruff.lint]
+# Keep ruff defaults; add only eradicate (commented-out code) org-wide.
+extend-select = ["ERA"]

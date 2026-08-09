@@ -1,0 +1,136 @@
+{{- if .Values.orchestrator.enabled }}
+{{- $o := .Values.orchestrator }}
+# The autonomous SWE loop as a CPU-only StatefulSet. replicaCount is hard-limited to
+# 0/1 by the profile switch (DEDICATED=1, SHARED=0). A single sticky RWO PVC holds all
+# run state; the in-process Lease guard (loop.py) guarantees exactly one writer even
+# across crash / node loss / forced deletion, so a second pod can never corrupt it.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "autoswe.orchestrator.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "autoswe.orchestrator.labels" . | nindent 4 }}
+spec:
+  # Hard cap at 1: this workload must never run two writers. The Lease is the real
+  # guard; this is the first line of defence (and what the profile switch toggles 0/1).
+  replicas: {{ min (int $o.replicaCount) 1 }}
+  serviceName: {{ include "autoswe.orchestrator.name" . }}
+  podManagementPolicy: OrderedReady
+  updateStrategy:
+    type: RollingUpdate   # StatefulSet replaces the single pod one-at-a-time (no surge)
+  selector:
+    matchLabels:
+      {{- include "autoswe.orchestrator.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "autoswe.orchestrator.selectorLabels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "autoswe.orchestrator.serviceAccount" . }}
+      # SIGTERM -> the loop's handler tears down the orchestrator group + releases the
+      # Lease; give it room to finish within the grace window.
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ $o.runAsUser }}
+        runAsGroup: {{ $o.runAsGroup }}
+        fsGroup: {{ $o.fsGroup }}
+        seccompProfile:
+          type: RuntimeDefault
+      {{- if $o.runConfig.yaml }}
+      initContainers:
+        # Create-only-idempotent: materializes the isolated run dir onto the PVC the
+        # first time; on a restart/upgrade it verifies + exits without resetting the
+        # frozen config / baselines / ledger / sddc_out git history.
+        - name: ensure-run
+          image: "{{ .Values.images.orchestrator.repository }}:{{ .Values.images.orchestrator.tag }}"
+          imagePullPolicy: {{ .Values.images.orchestrator.pullPolicy }}
+          command: ["autoswe", "runs", "ensure", "--config", "/config/run-config.yaml"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: run-state
+              mountPath: {{ $o.dataDir }}
+            - name: run-config
+              mountPath: /config
+              readOnly: true
+      {{- end }}
+      containers:
+        - name: orchestrator
+          image: "{{ .Values.images.orchestrator.repository }}:{{ .Values.images.orchestrator.tag }}"
+          imagePullPolicy: {{ .Values.images.orchestrator.pullPolicy }}
+          securityContext:
+            # Unprivileged: bwrap runs with user namespaces, which need NO capabilities.
+            # A startup preflight inside the container creates a throwaway bwrap sandbox
+            # and fails closed (readiness never goes green) if userns is blocked here.
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: AUTOSWE_POD
+              value: "1"
+            - name: AUTOSWE_LEASE_NAME
+              value: {{ $o.lease.name | quote }}
+            - name: AUTOSWE_LEASE_DURATION_S
+              value: {{ $o.lease.durationSeconds | quote }}
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            {{- if $o.runConfig.yaml }}
+            - name: AUTOSWE_RUN_CONFIG
+              value: "{{ $o.dataDir }}/runs/{{ required "orchestrator.runConfig.runId must match run_id in the yaml" $o.runConfig.runId }}/run-config.yaml"
+            {{- end }}
+            {{- if $o.httpsProxy }}
+            - name: HTTPS_PROXY
+              value: {{ $o.httpsProxy | quote }}
+            - name: https_proxy
+              value: {{ $o.httpsProxy | quote }}
+            {{- end }}
+            {{- with $o.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- if $o.secretName }}
+          envFrom:
+            # Scoped Codex/OpenAI token (+ optional GH_TOKEN) ONLY. The age keypair and
+            # the full creds bundle are never mounted (Phase 0 least-privilege).
+            - secretRef:
+                name: {{ $o.secretName }}
+          {{- end }}
+          # Readiness tracks ACTUALLY holding the Lease (the renew thread heartbeats a
+          # file; this probe checks its freshness), not merely "process alive".
+          readinessProbe:
+            exec:
+              command: ["autoswe", "lease-ready"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            {{- toYaml $o.resources | nindent 12 }}
+          volumeMounts:
+            - name: run-state
+              mountPath: {{ $o.dataDir }}
+      volumes:
+        {{- if $o.runConfig.yaml }}
+        - name: run-config
+          configMap:
+            name: {{ include "autoswe.orchestrator.name" . }}-runconfig
+        {{- end }}
+  volumeClaimTemplates:
+    - metadata:
+        name: run-state
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: {{ $o.runState.storageClassName | quote }}
+        resources:
+          requests:
+            storage: {{ $o.runState.size | quote }}
+{{- end }}

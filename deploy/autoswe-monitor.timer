@@ -1,0 +1,12 @@
+[Unit]
+Description=autoswe system-state monitor - fires every 3 min to capture health + performance
+Documentation=https://github.com/sddcinfo/autoswe
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=3min
+Unit=autoswe-monitor.service
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

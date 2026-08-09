@@ -1,0 +1,42 @@
+{{- if and .Values.orchestrator.enabled .Values.orchestrator.egress.enabled }}
+# Deny-all egress, then allow ONLY what the loop needs (Phase 0). k3s enforces
+# NetworkPolicy via its embedded controller, but CIDR-based, not FQDN-based, so the
+# allowlist is expressed as the cluster service CIDR (covers kube-dns, kube-apiserver
+# for Lease renew, the vLLM/proxy ClusterIPs, and the in-cluster forward proxy) plus
+# DNS. Arbitrary external hosts are NOT reachable: the Codex judge must egress via the
+# in-cluster FQDN-allowlist forward proxy (a ClusterIP inside serviceCIDR). All
+# toolchain/model install is baked at image-build time, so the running pod needs no
+# package/installer internet traffic.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "autoswe.orchestrator.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "autoswe.orchestrator.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "autoswe.orchestrator.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Egress
+  egress:
+    # DNS (kube-dns) - both protocols.
+    - to:
+        - ipBlock:
+            cidr: {{ .Values.orchestrator.egress.serviceCIDR | quote }}
+      ports:
+        - protocol: UDP
+          port: {{ .Values.orchestrator.egress.dnsPort }}
+        - protocol: TCP
+          port: {{ .Values.orchestrator.egress.dnsPort }}
+    # Cluster services: apiserver (Lease), vLLM/proxy, forward proxy.
+    - to:
+        - ipBlock:
+            cidr: {{ .Values.orchestrator.egress.serviceCIDR | quote }}
+    {{- range .Values.orchestrator.egress.extraCIDRs }}
+    - to:
+        - ipBlock:
+            cidr: {{ . | quote }}
+    {{- end }}
+{{- end }}

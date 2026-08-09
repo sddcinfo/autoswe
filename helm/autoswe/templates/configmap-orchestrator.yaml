@@ -1,0 +1,15 @@
+{{- if and .Values.orchestrator.enabled .Values.orchestrator.runConfig.yaml }}
+# Source run-config.yaml for a config run. The init container reads it from this
+# ConfigMap and `autoswe runs ensure` materializes the frozen, isolated run dir onto
+# the run-state PVC (create-only-idempotent: a restart/upgrade verifies, never resets).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "autoswe.orchestrator.name" . }}-runconfig
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "autoswe.orchestrator.labels" . | nindent 4 }}
+data:
+  run-config.yaml: |
+{{ .Values.orchestrator.runConfig.yaml | indent 4 }}
+{{- end }}

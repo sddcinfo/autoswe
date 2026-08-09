@@ -1,0 +1,71 @@
+# build artifacts
+/bin/
+/dist/
+
+# Local mise lockfile (committed) - but ignore .mise.local.toml overlays
+.mise.local.toml
+
+# Go
+*.test
+*.out
+/vendor/
+coverage.out
+coverage.html
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Runtime state lives outside the repo (~/.autoswe/rebuild/runtime/) - but if someone copies it in by accident, ignore
+runtime/
+*.jsonl.tmp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Operator scratch
+scratch/
+TODO.local.md
+
+# Python bytecode + tooling caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# journey_synth outputs (regenerable from runtime artifacts via
+# `scripts/synthesize-journey.sh synthesize` - don't pollute the repo)
+docs/journey/generated/
+docs/journey/SUMMARY.md
+docs/journey/lessons.md
+docs/journey/cost.md
+docs/journey/timeline.md
+# Loose per-iter retro narratives: runtime output, kept out of the repo so an
+# unreviewed entry can't reach a public push (operator redaction-gates these).
+docs/journey/iter-*.md
+.autoswe/scenarios/iter-prompt.v1-pre-rewrite.md.bak
+
+# In-repo .ai-hooks logs (operator transcripts, not source)
+.ai-hooks/logs/
+
+# Agent session state (not source)
+.claude/agent-memory/
+.claude/worktrees/
+
+# Internal agent-loop tooling - not for public consumption.
+.claude/
+.autoswe/
+steering-rules/
+docs/RELIABILITY-IMPROVEMENTS.md
+docs/iter-failures.md
+acceptance/
+rubrics/
+
+# Generated wiki: commit wiki-site/ (content + scaffold); ignore build output.
+/wiki-site/node_modules/
+/wiki-site/dist/
+/wiki-site/.astro/
+
+# Local fleet-wiki auto-regen hook (installed by sddc repo wiki deploy).
+/.githooks/post-commit

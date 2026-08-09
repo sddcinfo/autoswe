@@ -1,0 +1,16 @@
+# SOTA ground-truth run: claude-opus-4-8 at MAX effort rewrites sddc-cli -> Go from a
+# fresh (all-RED) parity matrix, with Codex gpt-5.6-sol at XHIGH reasoning as the sole
+# independent judge/reviewer. This is the highest-reasoning-vs-highest-reasoning baseline
+# to compare against the Qwen run (~/sddc, 84/87). Fully isolated: its own sddc_out +
+# runtime; the Qwen run is never touched.
+run_id: sddc-cli-sota-opus-1
+target:
+  name: sddc-cli
+  source_repo: /path/to/sddc-cli
+  source_root: src/sddc
+models:
+  all: claude-opus-4-8/max
+  judge:    {provider: codex, model: gpt-5.6-sol, reasoning: xhigh}
+  reviewer: {provider: codex, model: gpt-5.6-sol, reasoning: xhigh}
+limits: {writer_max_turns: 50, agent_budget: 80}
+guards: {translate_watch: off}

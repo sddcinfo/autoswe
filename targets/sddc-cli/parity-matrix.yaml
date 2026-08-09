@@ -1,0 +1,355 @@
+# SOTA ground-truth target: Opus 4.8 (max) rewrites sddc-cli -> Go FROM SCRATCH.
+# Same module x dimension structure as the canonical (Qwen) matrix, but every
+# scalar cell starts RED so the SOTA run is an independent from-zero rewrite to
+# compare against the Qwen baseline. n/a and manual cells are preserved.
+# Parity matrix - the non-negotiable acceptance criteria for the sddc Go rewrite.
+#
+# Status: TEMPLATE. Must be reviewed + locked by operator before any iteration.
+# `autoswe enable-autonomous` refuses unless this file is non-empty, syntactically
+# valid, has no `TODO:` markers in cells, and operator signed-off via
+# `autoswe baseline-capture` (which signs both this matrix and the captured baselines).
+#
+# Cells are (module × dimension). Each cell starts RED and flips GREEN only when
+# the corresponding evidence is recorded (a passing test, a green rubric output,
+# a successful golden-file comparison). `autoswe status` shows the running count.
+#
+# The planner subagent picks the next module to attack based on cell RED status
+# and dependency order (domain → ports → adapters → app → cli, as a default seed
+# the planner may override).
+
+version: 1
+target_repo: github.com/sddcinfo/sddc
+
+dimensions:
+  - id: cli-surface
+    description: "Every sddc-cli command + flag has a sddc Go equivalent (or explicit exclusion)."
+    evidence: "autoswe verify-cli-mapping --module <m>"
+
+  - id: config-compat
+    description: "Existing sddc-cli YAML/JSON configs load unchanged (golden-fixture round-trip)."
+    evidence: "go test ./test/integration -run TestConfigCompat_<module>"
+
+  - id: api-contract
+    description: "Provisioning DHCP/TFTP/HTTP request-response shapes match Ansible role outputs."
+    evidence: "go test ./test/integration -run TestProvisioningAPI_<module>"
+
+  - id: state-transitions
+    description: "Every Python state machine has a Go counterpart with the same allowable transitions."
+    evidence: "go test ./test/integration -run TestStateGraph_<module>"
+
+  - id: idempotency
+    description: "Each app/* use case is idempotent (re-run yields no diff)."
+    evidence: "go test ./test/integration -run TestIdempotent_<module>"
+
+  - id: failure-handling
+    description: "Documented Python error paths preserved (error codes, operator-visible messages)."
+    evidence: "go test ./test/integration -run TestErrorParity_<module>"
+
+  - id: migration-safety
+    description: "Go sddc runs against an in-place Python-managed cluster without state corruption."
+    evidence: "go test ./test/integration -run TestMigration_<module> -tags=staging"
+
+  - id: golden-outputs
+    description: "For deterministic read commands, JSON output byte-equal to Python baseline."
+    evidence: "go test ./test/golden -run TestGolden_<module>"
+
+modules:
+  # Domain types (no I/O, no external state) - first wave.
+  - id: internal/domain/node
+    description: "Node, BMC, NetworkAddr value types."
+    cells:
+      cli-surface: {status: "n/a", reason: "domain types have no CLI surface"}
+      config-compat: RED
+
+      api-contract: {status: "n/a", reason: "no API on pure domain"}
+      state-transitions: {status: "n/a"}
+      idempotency: {status: "n/a"}
+      failure-handling: RED
+
+      migration-safety: {status: "n/a"}
+      golden-outputs: {status: "n/a"}
+
+  - id: internal/domain/cluster
+    description: "Cluster, Membership, JoinIntent."
+    cells:
+      cli-surface: {status: "n/a"}
+      config-compat: RED
+
+      api-contract: {status: "n/a"}
+      state-transitions: RED
+
+      idempotency: {status: "n/a"}
+      failure-handling: RED
+
+      migration-safety: {status: "n/a"}
+      golden-outputs: {status: "n/a"}
+
+  - id: internal/domain/provisioning
+    description: "Image, BootOrder, ProvisioningPlan."
+    cells:
+      cli-surface: {status: "n/a"}
+      config-compat: RED
+
+      api-contract: {status: "n/a"}
+      state-transitions: RED
+
+      idempotency: {status: "n/a"}
+      failure-handling: RED
+
+      migration-safety: {status: "n/a"}
+      golden-outputs: {status: "n/a"}
+
+  - id: internal/domain/inventory
+    description: "Inventory, HardwareReport."
+    cells:
+      cli-surface: {status: "n/a"}
+      config-compat: RED
+
+      api-contract: {status: "n/a"}
+      state-transitions: {status: "n/a"}
+      idempotency: {status: "n/a"}
+      failure-handling: RED
+
+      migration-safety: {status: "n/a"}
+      golden-outputs: RED
+
+
+  # Ports - interfaces; second wave.
+  - id: internal/ports
+    description: "BMC, K8s, Storage (Linstor), Provisioner (DHCP/TFTP/HTTP) interfaces."
+    cells:
+      cli-surface: {status: "n/a"}
+      config-compat: {status: "n/a"}
+      api-contract: {status: "manual"}
+      state-transitions: {status: "n/a"}
+      idempotency: {status: "n/a"}
+      failure-handling: RED
+
+      migration-safety: {status: "n/a"}
+      golden-outputs: {status: "n/a"}
+
+  # Adapters - concrete impls behind ports; third wave.
+  - id: internal/adapters/redfish
+    cells: &full_cells
+      cli-surface: {status: "manual"}
+      config-compat: RED
+
+      api-contract: {status: "manual"}
+      state-transitions: RED
+
+      idempotency: RED
+
+      failure-handling: RED
+
+      migration-safety: {status: "manual"}
+      golden-outputs: RED
+
+
+  - id: internal/adapters/ipmi
+    cells:
+      cli-surface: {status: "manual"}
+      config-compat: RED
+
+      api-contract: {status: "manual"}
+      state-transitions: RED
+
+      idempotency: RED
+
+      failure-handling: RED
+
+      migration-safety: {status: "manual"}
+      golden-outputs: RED
+
+  - id: internal/adapters/talos
+    cells:
+      cli-surface: {status: "manual"}
+      config-compat: RED
+
+      api-contract: {status: "manual"}
+      state-transitions: RED
+
+      idempotency: RED
+
+      failure-handling: RED
+
+      migration-safety: {status: "manual"}
+      golden-outputs: RED
+
+  - id: internal/adapters/helm
+    cells:
+      cli-surface: {status: "manual"}
+      config-compat: RED
+
+      api-contract: {status: "manual"}
+      state-transitions: RED
+
+      idempotency: RED
+
+      failure-handling: RED
+
+      migration-safety: {status: "manual"}
+      golden-outputs: RED
+
+  - id: internal/adapters/linstor
+    cells:
+      cli-surface: {status: "manual"}
+      config-compat: RED
+
+      api-contract: {status: "manual"}
+      state-transitions: RED
+
+      idempotency: RED
+
+      failure-handling: RED
+
+      migration-safety: {status: "manual"}
+      golden-outputs: RED
+
+  - id: internal/adapters/incus
+    cells:
+      cli-surface: {status: "manual"}
+      config-compat: RED
+
+      api-contract: {status: "manual"}
+      state-transitions: RED
+
+      idempotency: RED
+
+      failure-handling: RED
+
+      migration-safety: {status: "manual"}
+      golden-outputs: RED
+
+  - id: internal/adapters/dnsmasq
+    cells:
+      cli-surface: {status: "manual"}
+      config-compat: RED
+
+      api-contract: {status: "manual"}
+      state-transitions: RED
+
+      idempotency: RED
+
+      failure-handling: RED
+
+      migration-safety: {status: "manual"}
+      golden-outputs: RED
+
+
+  # App use cases - fourth wave.
+  - id: internal/app/power
+    cells:
+      cli-surface: {status: "manual"}
+      config-compat: RED
+
+      api-contract: {status: "manual"}
+      state-transitions: RED
+
+      idempotency: RED
+
+      failure-handling: RED
+
+      migration-safety: {status: "manual"}
+      golden-outputs: RED
+
+  - id: internal/app/boot
+    cells:
+      cli-surface: {status: "manual"}
+      config-compat: RED
+
+      api-contract: {status: "manual"}
+      state-transitions: RED
+
+      idempotency: RED
+
+      failure-handling: RED
+
+      migration-safety: {status: "manual"}
+      golden-outputs: RED
+
+  - id: internal/app/inventory
+    cells:
+      cli-surface: {status: "manual"}
+      config-compat: RED
+
+      api-contract: {status: "manual"}
+      state-transitions: RED
+
+      idempotency: RED
+
+      failure-handling: RED
+
+      migration-safety: {status: "manual"}
+      golden-outputs: RED
+
+  - id: internal/app/provision
+    cells:
+      cli-surface: {status: "manual"}
+      config-compat: RED
+
+      api-contract: {status: "manual"}
+      state-transitions: RED
+
+      idempotency: RED
+
+      failure-handling: RED
+
+      migration-safety: {status: "manual"}
+      golden-outputs: RED
+
+  - id: internal/app/cluster
+    cells:
+      cli-surface: {status: "manual"}
+      config-compat: RED
+
+      api-contract: {status: "manual"}
+      state-transitions: RED
+
+      idempotency: RED
+
+      failure-handling: RED
+
+      migration-safety: {status: "manual"}
+      golden-outputs: RED
+
+  - id: internal/app/recover
+    cells:
+      cli-surface: {status: "manual"}
+      config-compat: RED
+
+      api-contract: {status: "manual"}
+      state-transitions: RED
+
+      idempotency: RED
+
+      failure-handling: RED
+
+      migration-safety: {status: "manual"}
+      golden-outputs: RED
+
+
+  # CLI - last wave (cobra wiring).
+  - id: internal/cli
+    cells:
+      cli-surface: {status: "manual"}
+      config-compat: RED
+
+      api-contract: {status: "manual"}
+      state-transitions: RED
+
+      idempotency: RED
+
+      failure-handling: RED
+
+      migration-safety: {status: "manual"}
+      golden-outputs: RED
+
+
+# Cells with status "n/a" (e.g., pure domain types have no CLI surface) are
+# excluded from the totals. RED → GREEN transitions are recorded in
+# ~/.autoswe/rebuild/runtime/parity-progress.jsonl by the orchestrator.
+
+lock:
+  signed_by: ""
+  signed_at: ""
+  baseline_sha256: ""

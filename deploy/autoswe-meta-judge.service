@@ -1,0 +1,10 @@
+[Unit]
+Description=autoswe codex meta-judge - external Codex review of loop behavior
+Documentation=https://github.com/sddcinfo/autoswe
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env python3 @AUTOSWE_REPO_ROOT@/deploy/codex_meta_judge.py
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=autoswe-meta-judge

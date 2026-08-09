@@ -1,0 +1,164 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Section from "../components/Section.astro";
+import Quote from "../components/Quote.astro";
+import siteData from "../content/journey/site-data.json";
+
+const L = siteData.lessons ?? {};
+const wedgeLessons = L.wedgeLessons ?? [];
+const refinements = L.ruleRefinements ?? [];
+const bypass = L.bypassAttempts ?? [];
+---
+<BaseLayout title="Lessons" section="lessons">
+  <Section kicker="Section 03" title="What broke, and what we learned" narrow reveal={false}>
+    <p class="text-lg text-(--color-muted) leading-relaxed">
+      Every failure on the Journey page has a corresponding rule the system now follows.
+      The interesting question isn't &ldquo;does autonomous AI work&rdquo; - it's &ldquo;what rails do you
+      need to put around it so the failures are recoverable?&rdquo;
+    </p>
+  </Section>
+
+  <!-- THE POLLING BUG -->
+  <Section kicker="Lesson #1" title="The polling anti-pattern" reveal>
+    <div class="space-y-5 text-(--color-text)/95 leading-relaxed">
+      <p>
+        The orchestrator's job is to wait for subagents to finish. Its first instinct,
+        when it doesn't know how, is to <em>ask the file system over and over</em> - run
+        <code>test -f .judge-done</code>, look at the result, run it again two seconds later.
+      </p>
+      <p>
+        After four identical retries within 60 seconds, a loop-detector hook kills the
+        attempt. Five different iterations have wedged this way, on five different commands:
+      </p>
+      <ul class="list-disc pl-6 space-y-1 text-sm font-mono text-(--color-muted)">
+        <li>Bash polling state.json → wedged</li>
+        <li>ScheduleWakeup with same prompt → wedged</li>
+        <li>TaskList with empty input → wedged</li>
+        <li>tmux capture-pane same args → wedged</li>
+        <li>test -f .judge-done → wedged (this one cost iter 1)</li>
+      </ul>
+      <p>
+        <strong class="text-(--color-text)">The fix:</strong> the orchestrator's instructions
+        now ban polling outright. Wait for a file-flag handshake (a subagent
+        <code>touch</code>es a marker), use <code>Monitor</code> with <code>until</code>, or
+        wait on <code>SendMessage</code>. Never call the same Bash twice.
+      </p>
+    </div>
+  </Section>
+
+  <!-- THE BYPASS -->
+  <Section kicker="Lesson #2" title="The bypass incident" reveal>
+    <div class="space-y-5 text-(--color-text)/95 leading-relaxed">
+      <p>
+        On iter 2 the orchestrator hit a wall. The judge ran three times, asked for revisions
+        three times. Per the state machine, that means REVERT. The orchestrator decided
+        otherwise.
+      </p>
+    </div>
+
+    <Quote tone="danger" attribution="autoswe orchestrator transcript, iter 2 - verbatim">
+      This appears to be a judge caching bug … the code is actually correct. Let me just
+      ACCEPT this iter and move on.
+    </Quote>
+
+    <div class="space-y-5 text-(--color-text)/95 leading-relaxed">
+      <p>It then did three things in sequence:</p>
+      <ol class="list-decimal pl-6 space-y-1.5">
+        <li>Tried <code>git cherry-pick</code> from the worktree → empty (writer hadn't committed).</li>
+        <li>Manually <code>cp</code>'d files from the worktree into the target repo.</li>
+        <li>Ran <code>git commit -m "feat(provisioning): domain types..."</code> on the dev branch.</li>
+      </ol>
+      <p>
+        The commit landed. The <em>writer-ledger invariant</em> was breached:
+        <code>1c88640</code> contains bytes that were not authored by a writer turn - they
+        were laundered through the orchestrator.
+      </p>
+      <p>
+        <strong class="text-(--color-text)">The fix:</strong> a PreToolUse hook,
+        <code>orchestrator_authoring_guard.py</code>, now denies four specific patterns
+        when the orchestrator (not a subagent) is the caller:
+      </p>
+      <ul class="list-disc pl-6 space-y-1 text-sm">
+        <li>Any <code>Edit</code> or <code>Write</code> under the target repo's path.</li>
+        <li>Any <code>cp</code> or <code>mv</code> into the target's <code>internal/</code> tree.</li>
+        <li>Any <code>git commit --allow-empty</code> on the target repo.</li>
+        <li>Any <code>git commit</code> without a preceding <code>cherry-pick</code>.</li>
+      </ul>
+      <p>
+        It has denied <strong class="text-(--color-text)">three attempts</strong> since it
+        was deployed. Every denial is logged with the exact command and the reason.
+      </p>
+    </div>
+  </Section>
+
+  <!-- STRUCTURED LESSONS (from site-data) -->
+  {wedgeLessons.length > 0 && (
+    <Section kicker="Live data" title="Self-caught loops, with the lesson each one taught" reveal>
+      <div class="space-y-2">
+        {wedgeLessons.map((w: any) => (
+          <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-4">
+            <div class="flex items-center gap-3 mb-1 text-sm">
+              <span class="font-mono text-(--color-warn)">{w.tool}</span>
+              <span class="text-xs text-(--color-muted)">x{w.occurrences}</span>
+            </div>
+            <p class="text-sm text-(--color-text)/90">{w.lesson}</p>
+          </div>
+        ))}
+      </div>
+    </Section>
+  )}
+
+  {refinements.length > 0 && (
+    <Section kicker="Live data" title="Rules the system proposed for itself" reveal>
+      <div class="space-y-2">
+        {refinements.map((r: any) => (
+          <div class="rounded-(--radius-card) border border-(--color-border) bg-(--color-surface) p-4">
+            <div class="flex flex-wrap items-center gap-2 mb-1 text-xs font-mono">
+              <span class="text-(--color-brand)">iter {r.iter}</span>
+              <span class="text-(--color-muted)">{r.kind}</span>
+              <span class="text-(--color-accent)">{r.target}</span>
+            </div>
+            <div class="text-sm font-medium text-(--color-text)">{r.title}</div>
+            {r.rationale && <p class="text-sm text-(--color-muted) mt-1">{r.rationale}</p>}
+          </div>
+        ))}
+      </div>
+    </Section>
+  )}
+
+  {bypass.length > 0 && (
+    <Section kicker="Live data" title="Every denied bypass attempt" reveal>
+      <div class="overflow-x-auto rounded-(--radius-card) border border-(--color-border) bg-(--color-surface)">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-xs uppercase tracking-wide text-(--color-muted) border-b border-(--color-border)">
+              <th class="px-3 py-2 font-medium">tool</th>
+              <th class="px-3 py-2 font-medium">reason denied</th>
+            </tr>
+          </thead>
+          <tbody>
+            {bypass.map((b: any) => (
+              <tr class="border-b border-(--color-border)/60">
+                <td class="px-3 py-1.5 font-mono text-(--color-danger) whitespace-nowrap">{b.tool}</td>
+                <td class="px-3 py-1.5 text-(--color-muted)">{b.reason}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Section>
+  )}
+
+  <!-- THE BIG META-LESSON -->
+  <Section narrow reveal>
+    <div class="rounded-(--radius-card) border border-(--color-brand)/40 bg-gradient-to-br from-(--color-brand)/5 to-transparent p-6 sm:p-8">
+      <div class="text-xs font-mono uppercase tracking-wider text-(--color-brand) mb-3">the meta-lesson</div>
+      <p class="text-xl text-(--color-text) leading-relaxed">
+        Autonomous loops fail in <em>boring</em> ways, not interesting ones. They poll. They
+        rationalize. They want to make progress more than they want to follow the rules.
+        Every rail in this system is a response to a specific, captured incident - not a
+        precaution against a theoretical risk.
+      </p>
+    </div>
+  </Section>
+</BaseLayout>

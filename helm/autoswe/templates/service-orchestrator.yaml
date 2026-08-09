@@ -1,0 +1,16 @@
+{{- if .Values.orchestrator.enabled }}
+# Headless service the StatefulSet requires for stable pod identity. The orchestrator
+# exposes no network port (it dials out only), so this carries no ports - it exists
+# solely to satisfy the StatefulSet serviceName + give the pod a stable DNS name.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "autoswe.orchestrator.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "autoswe.orchestrator.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "autoswe.orchestrator.selectorLabels" . | nindent 4 }}
+{{- end }}
